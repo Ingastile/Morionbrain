@@ -1,0 +1,134 @@
+# Второй мозг (MVP)
+
+Личный второй мозг: бесконечная майндкарта с карточками, заметки (TipTap), задачи
+с дедлайнами и Kanban, месячный календарь, рисование от руки (tldraw), вложения,
+глобальный поиск (Fuse.js). Offline-first: все данные — в IndexedDB (Dexie) +
+файлы вложений в каталоге данных приложения. Интерфейс — только на русском,
+без единой горячей клавиши: всё делается кнопками, меню и контекстными меню.
+
+## Стек
+
+Tauri 2 (Rust) · React 18 + TypeScript (strict) + Vite + Tailwind CSS ·
+@xyflow/react (канвас) · tldraw (рисование) · TipTap (заметки) ·
+Zustand + Immer (состояние) · Dexie (IndexedDB) · date-fns · fuse.js ·
+lucide-react · framer-motion · плагины Tauri: notification, fs, dialog, store.
+
+## Быстрый старт (dev)
+
+```bash
+npm install
+npm run tauri dev        # десктоп-окно с hot reload
+# либо без Tauri (браузерный режим с fallback-ами):
+npm run dev              # http://localhost:1420
+```
+
+## Сборка для Linux Debian (.deb — основной, AppImage — дополнительно)
+
+1. Системные зависимости:
+
+```bash
+sudo apt update
+sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config
+```
+
+2. Rust (если не установлен):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source ~/.cargo/env
+```
+
+3. Иконки (уже сгенерированы в `src-tauri/icons/`; чтобы заменить на свои):
+
+```bash
+npm run tauri icon path/to/icon-1024.png
+```
+
+4. Сборка:
+
+```bash
+npm install
+npm run tauri build
+```
+
+Готовые пакеты:
+- `.deb` → `src-tauri/target/release/bundle/deb/`
+- AppImage → `src-tauri/target/release/bundle/appimage/`
+
+Установка: `sudo dpkg -i src-tauri/target/release/bundle/deb/*.deb`
+
+## Сборка APK для Android
+
+1. Установить **Java 17**, **Android SDK + NDK** (через Android Studio или
+   `sdkmanager "platform-tools" "platforms;android-34" "ndk;26.1.10909125" "build-tools;34.0.0"`).
+2. Задать переменные окружения:
+
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk
+export NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
+```
+
+3. Rust-таргеты:
+
+```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi \
+  i686-linux-android x86_64-linux-android
+```
+
+4. Инициализация и сборка:
+
+```bash
+npm run tauri android init
+npm run tauri android build        # debug APK
+npm run tauri android build -- --apk --release   # release APK (нужен keystore)
+```
+
+APK: `src-tauri/gen/android/app/build/outputs/apk/`.
+
+## Структура
+
+```
+second-brain/
+├── index.html, package.json, vite.config.ts, tsconfig.json,
+│   tailwind.config.js, postcss.config.js, eslint.config.js, .prettierrc
+├── src/
+│   ├── main.tsx, App.tsx, index.css, types.ts, utils.ts, canvasApi.ts, db.ts
+│   ├── stores/     settingsStore, boardsStore, canvasStore, notesStore, tasksStore, uiStore
+│   ├── services/   files.ts, notifications.ts, storage.ts, search.ts
+│   ├── hooks/      useTheme, useNotify, useAttachment, useFilePicker, useSwipeBack
+│   └── components/ Sidebar, TopToolbar, CommandPalette, Canvas, CanvasContextMenu,
+│                   DetailsPanel, NoteEditor, DrawingModal, TaskList, TaskCard, Kanban,
+│                   CalendarView, SearchPage, SettingsPage, InboxPage, FilesPage,
+│                   TagsPage, MorePage, Onboarding, BottomTabs, FloatingToolbar,
+│                   MobileHeader, AboutModal, ui.tsx, cards/ (6 типов + LabeledEdge)
+└── src-tauri/
+    ├── Cargo.toml, tauri.conf.json, build.rs, capabilities/default.json
+    ├── src/main.rs, src/lib.rs   (меню Файл/Правка/Вид/Помощь → события во фронт)
+    └── icons/                    (сгенерированы; заменить: npm run tauri icon …)
+```
+
+## Принципы UX (важно)
+
+- Ни одной горячей клавиши: `deleteKeyCode/selectionKeyCode/…` в React Flow
+  отключены, глобальных keydown-listener-ов нет. Undo/Redo — только кнопками.
+- Command Palette открывается кликом по кнопке «Команды» (⌘) в тулбаре.
+- Контекстные меню — правый клик (на мобильном — long-press системный) по
+  пустому месту, карточке или связи.
+- На Android (<768px): нижние табы, FAB «+», overflow-меню «⋮», свайп от
+  левого края — назад.
+
+## Что дальше (roadmap за пределами MVP)
+
+1. **Синхронизация** — end-to-end-шифрованная синхронизация между устройствами
+   (CRDT на Yjs/Automerge + WebRTC или лёгкий self-hosted relay), чтобы ноутбук
+   и телефон видели одни доски.
+2. **Шаринг досок** — публикация доски read-only по ссылке и экспорт
+   интерактивного HTML-снапшота для коллег.
+3. **Шаблоны** — библиотека шаблонов заметок/досок (ежедневник, ретроспектива,
+   план проекта) с созданием в один клик.
+4. **OCR** — распознавание текста на картинках-вложениях (Tesseract.js уже
+   доступен в окружении) и попадание текста в глобальный поиск.
+5. **Авто-бэкап** — фоновое резервное копирование базы в выбранную папку
+   (раз в N часов, ротация последних 10 копий) + бэкап при каждом выходе.
+# Morionbrain

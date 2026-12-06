@@ -1,0 +1,97 @@
+// Глобальный поиск по заметкам, задачам, тегам, карточкам и доскам (Fuse.js).
+import { useMemo } from 'react';
+import { Search, StickyNote, CheckSquare, Map, LayoutGrid, Tag as TagIcon } from 'lucide-react';
+import { buildSearchIndex, runSearch, type SearchItem } from '../services/search';
+import { useNotesStore } from '../stores/notesStore';
+import { useTasksStore } from '../stores/tasksStore';
+import { useBoardsStore } from '../stores/boardsStore';
+import { useCanvasStore } from '../stores/canvasStore';
+import { useUiStore } from '../stores/uiStore';
+
+const KIND_META: Record<SearchItem['kind'], { label: string; icon: typeof Search }> = {
+  note: { label: 'Заметка', icon: StickyNote },
+  task: { label: 'Задача', icon: CheckSquare },
+  board: { label: 'Доска', icon: Map },
+  card: { label: 'Карточка', icon: LayoutGrid },
+  tag: { label: 'Тег', icon: TagIcon },
+};
+
+export function SearchPage() {
+  const notes = useNotesStore((s) => s.notes);
+  const tasks = useTasksStore((s) => s.tasks);
+  const boards = useBoardsStore((s) => s.boards);
+  const cards = useCanvasStore((s) => s.cards);
+  const { searchQuery, setSearchQuery, navigate, openNote } = useUiStore();
+  const setCurrent = useBoardsStore((s) => s.setCurrent);
+
+  const tags = useMemo(() => {
+    const set = new Set<string>();
+    Object.values(notes).forEach((n) => n.tags.forEach((t) => set.add(t)));
+    tasks.forEach((t) => t.tags.forEach((x) => set.add(x)));
+    return [...set];
+  }, [notes, tasks]);
+
+  const index = useMemo(
+    () => buildSearchIndex({ notes: Object.values(notes), tasks, boards, cards, tags }),
+    [notes, tasks, boards, cards, tags],
+  );
+  const results = useMemo(() => runSearch(index, searchQuery), [index, searchQuery]);
+
+  const openResult = (item: SearchItem) => {
+    if (item.kind === 'note') openNote(item.id);
+    else if (item.kind === 'board') { setCurrent(item.id); navigate('board'); }
+    else if (item.kind === 'card' && item.boardId) { setCurrent(item.boardId); navigate('board'); }
+    else if (item.kind === 'task') navigate('tasks');
+    else if (item.kind === 'tag') setSearchQuery(item.title.replace(/^#/, ''));
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      <div className="px-4 py-3 border-b border-app bg-panel">
+        <div className="max-w-2xl mx-auto flex items-center gap-2 input !py-2.5">
+          <Search size={16} className="text-dim shrink-0" />
+          <input
+            className="flex-1 bg-transparent outline-none text-sm"
+            title="Поле глобального поиска"
+            placeholder="Искать заметки, задачи, теги, карточки, доски…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            autoFocus
+          />
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="max-w-2xl mx-auto space-y-2">
+          {searchQuery.trim() === '' && (
+            <div className="text-center text-dim text-sm py-16">
+              Начните вводить запрос — результаты появятся сразу.
+            </div>
+          )}
+          {searchQuery.trim() !== '' && results.length === 0 && (
+            <div className="text-center text-dim text-sm py-16">Ничего не найдено по запросу «{searchQuery}».</div>
+          )}
+          {results.map((r) => {
+            const M = KIND_META[r.kind];
+            return (
+              <button key={`${r.kind}:${r.id}`} type="button" title={`Открыть: ${r.title}`}
+                className="card-panel w-full text-left p-3 flex items-center gap-3 hover:border-accent transition-colors"
+                onClick={() => openResult(r)}>
+                <span className="w-8 h-8 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
+                  <M.icon size={15} className="text-accent" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium truncate">{r.title}</span>
+                  {r.text && <span className="block text-xs text-dim truncate">{r.text}</span>}
+                  {r.tags.length > 0 && (
+                    <span className="block text-[10px] text-accent truncate">{r.tags.map((t) => `#${t}`).join(' ')}</span>
+                  )}
+                </span>
+                <span className="text-[10px] text-dim shrink-0">{M.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

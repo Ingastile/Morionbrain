@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Второй мозг — визуальный язык</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,600;1,400&display=swap');
+
+    :root {
+      --paper: #F5F0E8;
+      --sheet: #FBF8F0;
+      --raised: #FFFCF6;
+      --grid: rgba(200,212,224,.35);
+      --rule: rgba(168,184,200,.30);
+      --margin: rgba(217,120,120,.60);
+      --border: #C9C2B7;
+      --ink: #1A1A2E;
+      --muted: #666675;
+      --ice: #7FB5B5;
+      --ochre: #C9A961;
+      --aurora: #E8B4B8;
+      --overdue: #8B2E3C;
+      --success: #61745B;
+      --spine: #292D33;
+      --selection: #DCE9E5;
+      --shadow: 0 1px 0 rgba(26,26,46,.08), 0 4px 12px rgba(26,26,46,.05);
+      --font-display: 'Lora', 'PT Serif', Georgia, serif;
+      --font-body: 'Inter', 'Golos Text', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body.dark {
+      --paper: #14181F;
+      --sheet: #1A1F2A;
+      --raised: #222836;
+      --grid: rgba(72,82,105,.40);
+      --rule: rgba(72,82,105,.40);
+      --margin: rgba(92,58,58,.50);
+      --border: #343B49;
+      --ink: #E8E2D5;
+      --muted: #AAA79E;
+      --ice: #82B8B8;
+      --ochre: #C7A765;
+      --aurora: #D49AA2;
+      --overdue: #D06B78;
+      --success: #93A488;
+      --spine: #101318;
+      --selection: #293D3E;
+      --shadow: 0 1px 0 rgba(0,0,0,.18), 0 5px 16px rgba(0,0,0,.20);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      color: var(--ink);
+      background: var(--paper);
+      font: 400 15px/1.6 var(--font-body);
+      overflow: hidden;
+      transition: background 200ms, color 200ms;
+    }
+    button, select { font: inherit; }
+    button { color: inherit; }
+    .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100%; position: relative; }
+    .noise {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+    body.dark .noise { mix-blend-mode: soft-light; opacity: .045; }
+
+    .sidebar {
+      background: var(--paper); border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      min-height: 0; z-index: 5; position: relative;
+    }
+    .sidebar::after {
+      content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 10px; opacity: .08;
+      background: repeating-linear-gradient(90deg, transparent 0 4px, var(--ink) 4px 5px);
+    }
+    .brand { height: 76px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+    .brand-mark { width: 40px; height: 40px; color: var(--ink); }
+    .brand-title { font: 600 18px/1.2 var(--font-display); letter-spacing: .02em; }
+    .brand-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .nav { padding: 16px 12px; overflow: auto; }
+    .nav-label { padding: 10px 10px 6px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .board-row, .nav-item {
+      position: relative; width: 100%; border: 0; background: transparent; min-height: 38px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 10px; text-align: left; cursor: default; border-radius: 4px;
+    }
+    .board-row:hover, .nav-item:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+    .board-row.active, .nav-item.active { background: var(--selection); }
+    .board-row.active::before, .nav-item.active::before { content: ''; position: absolute; left: -12px; top: 3px; bottom: 3px; width: 4px; background: var(--ochre); }
+    .board-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+    .nav-item .label, .board-row .label { flex: 1; font-size: 13px; }
+    .count { font: 400 11px/1 var(--font-mono); color: var(--muted); border: 1px solid var(--border); border-radius: 9px; padding: 3px 6px; }
+    .sidebar-foot { margin-top: auto; padding: 14px 20px; border-top: 1px solid var(--border); }
+    .profile { font-size: 12px; color: var(--muted); }
+    .profile strong { display: block; color: var(--ink); font-size: 13px; font-weight: 500; }
+
+    .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .toolbar {
+      height: 56px; flex: 0 0 56px; background: var(--spine); color: #E8E2D5; display: flex; align-items: center;
+      gap: 8px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.08); position: relative; z-index: 6;
+    }
+    .toolbar::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .05; background: repeating-linear-gradient(93deg, transparent 0 3px, #fff 3px 4px); }
+    .tool-group { display: flex; gap: 3px; align-items: center; position: relative; z-index: 1; }
+    .stitch { height: 26px; border-left: 1px dashed rgba(232,226,213,.25); margin: 0 5px; }
+    .tool {
+      height: 34px; border: 1px solid transparent; background: transparent; color: inherit; padding: 0 10px; border-radius: 4px;
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; position: relative;
+    }
+    .tool:hover { background: rgba(201,169,97,.10); }
+    .tool.active { background: rgba(201,169,97,.14); border-bottom-color: var(--ochre); box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+    .preview-label { margin-left: auto; font: 400 10px/1 var(--font-mono); letter-spacing: .06em; color: rgba(232,226,213,.58); position: relative; z-index: 1; }
+    .tool.theme { position: relative; z-index: 1; border-color: rgba(232,226,213,.20); }
+
+    .canvas-wrap { flex: 1; min-height: 0; position: relative; overflow: auto; background: var(--sheet); }
+    .canvas {
+      min-width: 1040px; min-height: 720px; width: 100%; height: 100%; position: relative; isolation: isolate;
+      background-color: var(--sheet);
+    }
+    .canvas[data-sheet="grid"] {
+      background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 5px 5px;
+    }
+    .canvas[data-sheet="ruled"] {
+      background-image: linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+      background-size: 100% 24px;
+    }
+    .canvas::before {
+      content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 24px; width: 1px; background: var(--margin); box-shadow: 4px 0 0 1px var(--margin);
+    }
+    .canvas-title { position: absolute; left: 60px; top: 30px; }
+    .canvas-title h1 { font: 600 30px/1.25 var(--font-display); letter-spacing: .02em; margin: 0; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
+    .canvas-title p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .sheet-switch { position: absolute; right: 322px; top: 28px; display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--border); padding: 3px; border-radius: 6px; z-index: 5; }
+    .sheet-switch button { border: 0; background: transparent; padding: 5px 9px; font-size: 11px; border-radius: 3px; cursor: pointer; }
+    .sheet-switch button.active { background: var(--selection); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ice) 60%, transparent); }
+
+    .edges { position: absolute; inset: 0; width: 1000px; height: 720px; overflow: visible; pointer-events: none; }
+    .edge { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .edge.weak { stroke: #7E7A75; stroke-width: 1; stroke-dasharray: 7 7; opacity: .7; }
+    .edge.strong { stroke: var(--ochre); stroke-width: 3; }
+    .edge.wave { stroke: var(--ice); stroke-width: 1.5; }
+    .anchor { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+    .edge-label { font: 400 12px/1 var(--font-mono); fill: var(--ink); }
+    .edge-label-bg { fill: var(--sheet); stroke: var(--border); stroke-width: 1; rx: 4; }
+
+    .card { position: absolute; background: var(--raised); border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--border)); border-radius: 2px; box-shadow: var(--shadow); overflow: hidden; }
+    .card:hover { border-color: color-mix(in srgb, var(--ink) 38%, var(--border)); transform: translateY(-1px); }
+    .card-head { display: flex; align-items: center; gap: 7px; padding: 11px 13px 7px; }
+    .card-title { font-size: 15px; line-height: 1.4; font-weight: 600; }
+    .card-body { padding: 0 14px 12px; font-size: 12px; line-height: 1.65; }
+    .card-meta { display: flex; justify-content: space-between; color: var(--muted); font: 400 10px/1.4 var(--font-mono); padding: 8px 13px; border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
+    .note { left: 72px; top: 140px; width: 250px; height: 172px; background: #E7E2D6; }
+    body.dark .note { background: #39372F; }
+    .note::after { content: ''; position: absolute; right: -1px; top: -1px; width: 16px; height: 16px; background: linear-gradient(225deg, var(--sheet) 0 48%, color-mix(in srgb, var(--ink) 15%, var(--border)) 49% 52%, color-mix(in srgb, var(--paper) 70%, #E7E2D6) 53%); }
+    .note .card-body { color: color-mix(in srgb, var(--ink) 83%, var(--muted)); }
+    .quote { border-left: 2px solid var(--ochre); padding-left: 10px; font: italic 13px/1.55 var(--font-display); }
+
+    .task { left: 160px; top: 390px; width: 270px; height: 154px; background: #D4E5E7; }
+    body.dark .task { background: #263B40; }
+    .priority { position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--ochre); }
+    .task-check { width: 20px; height: 20px; border: 1px solid var(--ochre); border-radius: 50%; display: grid; place-items: center; color: var(--ochre); }
+    .task-check svg { width: 12px; height: 12px; }
+    .task .card-head { padding-left: 17px; }
+    .due { color: var(--overdue); }
+
+    .image-card { left: 420px; top: 120px; width: 292px; height: 238px; }
+    .winter-art { width: 100%; height: 182px; display: block; background: #E5E7E5; }
+    .image-caption { height: 54px; padding: 8px 12px; }
+    .image-caption strong { display: block; font-size: 12px; font-weight: 500; }
+    .image-caption span { color: var(--muted); font: 400 10px/1.5 var(--font-mono); }
+
+    .drawing-card { left: 520px; top: 430px; width: 260px; height: 178px; background-color: var(--sheet); background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px); background-size: 5px 5px; }
+    .drawing-card .card-head { background: color-mix(in srgb, var(--paper) 88%, transparent); }
+    .drawing-preview { width: 100%; height: 116px; display: block; }
+
+    .group { left: 770px; top: 160px; width: 190px; height: 270px; background: color-mix(in srgb, var(--sheet) 65%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent); box-shadow: none; }
+    .group::before, .group::after { content: ''; position: absolute; width: 12px; height: 12px; border-color: var(--ochre); }
+    .group::before { left: -2px; top: -2px; border-left: 2px solid var(--ochre); border-top: 2px solid var(--ochre); }
+    .group::after { right: -2px; bottom: -2px; border-right: 2px solid var(--ochre); border-bottom: 2px solid var(--ochre); }
+    .group-title { margin: -13px 12px 0; padding: 0 7px; display: table; background: var(--sheet); font: 600 16px/1.4 var(--font-display); }
+    .fox { width: 150px; height: 170px; margin: 30px auto 0; display: block; }
+    .group-note { color: var(--muted); text-align: center; font-size: 11px; padding: 0 16px; }
+
+    .zoom { position: sticky; left: 16px; bottom: 16px; display: flex; gap: 3px; width: max-content; background: var(--paper); border: 1px solid var(--border); border-radius: 6px; padding: 3px; box-shadow: var(--shadow); z-index: 6; }
+    .zoom button { width: 30px; height: 30px; border: 0; background: transparent; border-radius: 3px; cursor: pointer; }
+    .zoom button:hover { background: var(--selection); }
+
+    .properties {
+      position: absolute; right: 16px; top: 92px; width: 286px; max-height: calc(100% - 118px); overflow: auto;
+      background: var(--paper); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 4px; z-index: 7;
+    }
+    .prop-head { padding: 14px 16px 11px; border-bottom: 1px solid var(--border); display: flex; align-items: start; justify-content: space-between; }
+    .prop-head h2 { font: 600 17px/1.4 var(--font-display); margin: 0; }
+    .prop-head span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .close { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+    .edge-preview { height: 82px; margin: 12px 14px; border: 1px solid var(--border); background: var(--sheet); display: grid; place-items: center; }
+    .prop-section { padding: 11px 14px; border-top: 1px solid var(--border); }
+    .prop-section h3 { margin: 0 0 9px; font-size: 10px; letter-spacing: .10em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .field { display: grid; grid-template-columns: 1fr 126px; align-items: center; gap: 8px; min-height: 32px; font-size: 11px; }
+    .field-value { border: 1px solid var(--border); background: var(--raised); border-radius: 4px; padding: 4px 7px; display: flex; justify-content: space-between; align-items: center; }
+    .swatches { display: flex; gap: 7px; flex-wrap: wrap; padding: 3px 0; }
+    .swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
+    .swatch.active { outline: 2px solid var(--ice); outline-offset: 2px; }
+    .segments { display: flex; gap: 2px; }
+    .segments span { border: 1px solid var(--border); padding: 2px 8px; font: 400 10px/1.5 var(--font-mono); }
+    .segments span.active { background: var(--selection); border-color: var(--ice); }
+    .save-preset { margin: 12px 14px 14px; width: calc(100% - 28px); height: 34px; background: var(--spine); color: #E8E2D5; border: 0; border-radius: 4px; font-size: 11px; }
+
+    .minimap { position: absolute; right: 320px; bottom: 18px; width: 144px; height: 96px; background: var(--paper); border: 1px solid var(--border); border-radius: 4px; box-shadow: var(--shadow); z-index: 5; padding: 7px; }
+    .minimap svg { width: 100%; height: 100%; }
+    .mini-node { fill: var(--ice); opacity: .75; }
+    .mini-view { fill: none; stroke: var(--ochre); stroke-width: 1; }
+
+    @media (max-width: 1180px) {
+      .properties { display: none; }
+      .sheet-switch { right: 20px; }
+      .minimap { right: 18px; }
+      .tool .optional { display: none; }
+    }
+    @media (max-width: 760px) {
+      body { overflow: auto; }
+      .app { grid-template-columns: 1fr; min-height: 100%; }
+      .sidebar { display: none; }
+      .toolbar { overflow-x: auto; }
+      .preview-label { display: none; }
+      .tool { min-width: 44px; min-height: 44px; }
+      .tool span { display: none; }
+      .canvas-wrap { min-height: calc(100vh - 56px); }
+      .canvas { min-width: 1000px; }
+      .sheet-switch { right: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 5-2 8 3 5-2v13l-5 2-8-3-5 2Z"/><path d="M8 4v13M16 7v13"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5Z"/><path d="M16 3v4h4M8 11h8M8 15h6"/></symbol>
+      <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h2M12 14h2M17 14h1"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M4 7h6l2-3h8v16H4Z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15 6 18a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0M15 9l3-3a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0M8 16l8-8"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+      <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 2 3-2M9 20l3-2 3 2M4 10l3 1-1 3M20 14l-3-1 1-3M4 14l3-1-1-3M20 10l-3 1 1 3"/></symbol>
+      <symbol id="i-theme" viewBox="0 0 24 24"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11Z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="32" cy="32" r="28" opacity=".35"/>
+          <path d="M17 26 14 10l14 9M47 26l3-16-14 9M18 25c-3 12 3 25 14 28 11-3 17-16 14-28-8-7-20-7-28 0Z"/>
+          <path d="M21 39c5 1 8 5 11 12 3-7 6-11 11-12M27 43l5 4 5-4"/>
+          <path d="M21 31c3-3 6-3 9 0M34 30c3-3 7-2 9 1" stroke="var(--ice)"/>
+          <path d="M21 30c3-2 6-2 9 1M35 30c3-2 6-1 8 1" stroke="var(--aurora)"/>
+          <path d="M12 20c3-5 7-8 12-10M52 20c-3-5-7-8-12-10" opacity=".35"/>
+        </svg>
+        <div><div class="brand-title">Второй мозг</div><div class="brand-sub">северная зима · лист 01</div></div>
+      </div>
+      <nav class="nav">
+        <div class="nav-label">Доски</div>
+        <div class="board-row active"><span class="board-dot"></span><span class="label">Дом у озера</span><span class="count">12</span></div>
+        <div class="board-row"><span class="board-dot" style="background:var(--ochre)"></span><span class="label">Странные наблюдения</span><span class="count">04</span></div>
+        <div class="nav-label">Оглавление</div>
+        <div class="nav-item"><svg class="icon"><use href="#i-note"/></svg><span class="label">Inbox</span><span class="count">03</span></div>
+        <div class="nav-item active"><svg class="icon"><use href="#i-map"/></svg><span class="label">Карта</span></div>
+        <div class="nav-item"><svg class="icon"><use href="#i-task"/></svg><span class="label">Задачи</span><span class="count">07</span></div>
+        <div class="nav-item"><svg class="icon"><use href="#i-calendar"/></svg><span class="label">Календарь</span></div>
+        <div class="nav-item"><svg class="icon"><use href="#i-file"/></svg><span class="label">Файлы</span><span class="count">18</span></div>
+        <div class="nav-item"><svg class="icon"><use href="#i-search"/></svg><span class="label">Поиск</span></div>
+        <div class="nav-label">Служебное</div>
+        <div class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span class="label">Настройки</span></div>
+      </nav>
+      <div class="sidebar-foot"><div class="profile"><strong>Наблюдатель</strong>локальный архив · офлайн</div></div>
+    </aside>
+
+    <section class="workspace">
+      <header class="toolbar">
+        <div class="tool-group">
+          <button class="tool active"><svg class="icon"><use href="#i-plus"/></svg><span>Создать</span></button>
+          <button class="tool"><svg class="icon"><use href="#i-note"/></svg><span class="optional">Заметка</span></button>
+          <button class="tool"><svg class="icon"><use href="#i-task"/></svg><span class="optional">Задача</span></button>
+        </div>
+        <div class="stitch"></div>
+        <div class="tool-group">
+          <button class="tool"><svg class="icon"><use href="#i-link"/></svg><span>Связать</span></button>
+          <button class="tool"><svg class="icon"><use href="#i-map"/></svg><span class="optional">Уместить</span></button>
+        </div>
+        <div class="stitch"></div>
+        <div class="tool-group"><button class="tool"><span>⌘ Команды</span></button></div>
+        <span class="preview-label">ИНТЕРАКТИВНЫЙ МАКЕТ ДИЗАЙН-СИСТЕМЫ</span>
+        <button class="tool theme" id="theme-toggle"><svg class="icon"><use href="#i-theme"/></svg><span>Тёмная тема</span></button>
+      </header>
+
+      <main class="canvas-wrap">
+        <div class="canvas" id="canvas" data-sheet="grid">
+          <div class="canvas-title"><h1>Дом у озера</h1><p class="mono">29 НОЯБРЯ · 12 КАРТОЧЕК · ТИШИНА</p></div>
+          <div class="sheet-switch" aria-label="Тип листа">
+            <button data-sheet="grid" class="active">Клетка</button><button data-sheet="ruled">Линейка</button><button data-sheet="paper">Бумага</button>
+          </div>
+
+          <svg class="edges" viewBox="0 0 1000 720" aria-hidden="true">
+            <defs>
+              <marker id="arrow-pen" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M1 1c5 2 8 4 10 5-4 1-7 3-9 5l2-5Z" fill="var(--ink)"/></marker>
+              <marker id="arrow-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="m1 1 8 4-8 4Z" fill="var(--ochre)"/></marker>
+            </defs>
+            <path class="edge" d="M320 210 C360 210 372 202 412 202" marker-end="url(#arrow-pen)"/>
+            <circle class="anchor" cx="328" cy="210" r="2.5"/>
+            <rect class="edge-label-bg" x="340" y="180" width="66" height="22" rx="4"/><text class="edge-label" x="349" y="195">источник</text>
+            <path class="edge strong" d="M425 350 C430 390 375 402 337 415" marker-start="url(#arrow-ochre)" marker-end="url(#arrow-ochre)"/>
+            <rect class="edge-label-bg" x="364" y="365" width="70" height="22" rx="4"/><text class="edge-label" x="373" y="380">причина</text>
+            <path class="edge weak" d="M292 306 C290 350 278 358 278 382"/>
+            <path class="edge wave" d="M704 314 C730 306 734 330 748 325 S766 312 776 326"/>
+            <rect class="edge-label-bg" x="714" y="286" width="73" height="22" rx="4"/><text class="edge-label" x="723" y="301">уточнение</text>
+          </svg>
+
+          <article class="card note">
+            <div class="card-head"><svg class="icon"><use href="#i-note"/></svg><span class="card-title">Тишина имеет структуру</span></div>
+            <div class="card-body"><div class="quote">За озером кто-то оставил линейку. Лёд стал ровнее, но не объяснимее.</div></div>
+            <div class="card-meta"><span>ЗАМЕТКА</span><span>29.11 · 10:42</span></div>
+          </article>
+
+          <article class="card image-card">
+            <svg class="winter-art" viewBox="0 0 292 182" fill="none">
+              <rect width="292" height="182" fill="#E8E5DE"/>
+              <circle cx="224" cy="38" r="19" fill="#C9A961" opacity=".55"/>
+              <path d="M0 120 54 78l31 24 45-53 55 66 38-35 69 51v51H0Z" fill="#B9C2C2"/>
+              <path d="M0 133c52-13 87-11 140-4s99-5 152-3v56H0Z" fill="#F5F3EC"/>
+              <g stroke="#1A1A2E" stroke-width="1.2" opacity=".8">
+                <path d="M37 123V25M35 45l-18-17M37 60l20-26M37 72l-24-15M75 128V44M75 64 55 44M75 78l23-25M259 130V38M259 61l-25-20M259 80l23-28"/>
+                <path d="m143 133 10-85 12 85M151 60l-25 25h42l-34 17h47M187 130l8-65 10 65M194 77l-18 18h33l-27 17h37"/>
+              </g>
+              <g stroke="#1A1A2E" stroke-width=".6" opacity=".26">
+                <path d="m5 142 125-25M1 151l148-28M8 160l165-30M52 177l154-55M98 182l136-58M153 181l112-49"/>
+              </g>
+              <path d="M207 151c6-3 12-3 17 0m-12 6c6-3 12-3 17 0m-10 7c5-2 9-2 14 0" stroke="#7FB5B5" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div class="image-caption"><strong>Лес не отвечает второй раз</strong><span>winter-panel-03.png · 2,4 МБ</span></div>
+          </article>
+
+          <article class="card task">
+            <span class="priority"></span>
+            <div class="card-head"><span class="task-check"><svg class="icon"><use href="#i-snow"/></svg></span><span class="card-title">Проверить следы у льда</span></div>
+            <div class="card-body">Сравнить утреннюю фотографию с вчерашним эскизом. Не делать выводов до чая.</div>
+            <div class="card-meta"><span class="due">СРОК · 18:00</span><span>ПРИОРИТЕТ 02</span></div>
+          </article>
+
+          <article class="card drawing-card">
+            <div class="card-head"><svg class="icon"><use href="#i-note"/></svg><span class="card-title">Странная спираль</span></div>
+            <svg class="drawing-preview" viewBox="0 0 260 116" fill="none" stroke="var(--ink)" stroke-width="1.25" stroke-linecap="round">
+              <path d="M129 58c0-7 10-8 12-2 4 12-11 20-21 13-16-11-7-34 11-38 26-6 44 18 35 40-12 29-51 36-75 17-29-23-24-66 5-85"/>
+              <path d="M38 103c24-9 44-9 66 0M162 97c19-7 38-8 60-1M179 17l5 15 6-16M177 25h16M185 17v16" opacity=".65"/>
+              <path d="M71 95c7-9 15-11 24-5M183 92c7-7 15-8 22-2" stroke="var(--ice)"/>
+            </svg>
+          </article>
+
+          <section class="card group">
+            <div class="group-title">Глава IV</div>
+            <svg class="fox" viewBox="0 0 150 170" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-linecap="round">
+              <path d="M39 53 31 17l30 22M111 53l8-36-30 22M42 48c-15 32-5 69 33 81 38-12 48-49 33-81-18-19-48-19-66 0Z" fill="color-mix(in srgb, var(--paper) 82%, var(--aurora))"/>
+              <path d="M45 31 38 23l17 14M105 31l7-8-17 14M49 66c8-8 17-8 25 0M78 66c8-8 17-8 25 0"/>
+              <ellipse cx="61" cy="67" rx="5" ry="7" fill="var(--ink)"/><ellipse cx="91" cy="67" rx="5" ry="7" fill="var(--ink)"/>
+              <path d="M59 65c3-2 5-2 8 0M85 65c3-2 5-2 8 0" stroke="var(--ice)" stroke-width="2"/>
+              <path d="M54 90c11 2 17 13 21 27 4-14 10-25 21-27M67 95l8 5 8-5M75 100v15"/>
+              <path d="M40 131c11-7 24-3 35 10 11-13 24-17 35-10M52 129l-3 24M98 129l3 24"/>
+              <path d="M47 151c-11 0-16 5-18 10M103 151c11 0 16 5 18 10"/>
+              <path d="M38 48c18 3 51 2 74-1M43 43c-4-9-2-18 4-25 11 3 23 5 31 4 12-1 21 2 29 8l-2 17"/>
+              <g opacity=".22" stroke-width=".7"><path d="m37 58 24-18M35 66l35-27M34 75l41-33M78 41l35 27M76 48l40 27M46 112l22-13M82 101l22 12"/></g>
+              <path d="M62 133h29v20c-7 7-22 7-29 0Z" fill="var(--sheet)"/><path d="M91 137c16-3 17 17 1 16"/>
+              <path d="M67 143h19" stroke="var(--ochre)"/>
+            </svg>
+            <div class="group-note">Лисёнок выясняет,<br>куда исчез чай.</div>
+          </section>
+
+          <div class="zoom"><button title="Приблизить">+</button><button title="Отдалить">−</button><button title="Уместить">□</button></div>
+        </div>
+
+        <aside class="properties">
+          <div class="prop-head"><div><h2>Свойства связи</h2><span class="mono">ОСНОВНАЯ · ID 004</span></div><button class="close" aria-label="Закрыть">×</button></div>
+          <div class="edge-preview"><svg width="240" height="60" viewBox="0 0 240 60"><path d="M18 32C74 5 157 56 216 25" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="18" cy="32" r="3" fill="var(--sheet)" stroke="var(--ink)"/><path d="m209 19 12 4-9 8 2-7Z" fill="var(--ink)"/><rect x="86" y="18" width="68" height="20" rx="4" fill="var(--sheet)" stroke="var(--border)"/><text x="96" y="32" fill="var(--ink)" font-family="JetBrains Mono" font-size="11">источник</text></svg></div>
+          <section class="prop-section"><h3>Линия</h3><div class="field"><span>Тип</span><div class="field-value">Сплошная <span>⌄</span></div></div><div class="field"><span>Толщина</span><div class="segments"><span>1</span><span class="active">2</span><span>3</span></div></div><div class="field"><span>Прозрачность</span><div class="segments"><span class="active">100</span><span>70</span><span>40</span></div></div></section>
+          <section class="prop-section"><h3>Палитра связи</h3><div class="swatches"><span class="swatch active" style="background:#1A1A2E"></span><span class="swatch" style="background:#C9A961"></span><span class="swatch" style="background:#7FB5B5"></span><span class="swatch" style="background:#E8B4B8"></span><span class="swatch" style="background:#6E7E57"></span><span class="swatch" style="background:#7E7A75"></span><span class="swatch" style="background:#8B2E3C"></span><span class="swatch" style="background:#3E8888"></span></div></section>
+          <section class="prop-section"><h3>Направление</h3><div class="field"><span>Стрелка</span><div class="field-value">В конце <span>⌄</span></div></div><div class="field"><span>Форма</span><div class="field-value">Перо <span>⌄</span></div></div><div class="field"><span>На конце</span><div class="field-value">Точка <span>⌄</span></div></div></section>
+          <section class="prop-section"><h3>Подпись</h3><div class="field"><span>Текст</span><div class="field-value mono">источник</div></div><div class="field"><span>Положение</span><div class="field-value">По центру <span>⌄</span></div></div><div class="field"><span>Анимация</span><div class="field-value">Статично <span>⌄</span></div></div></section>
+          <button class="save-preset">Сохранить как пресет</button>
+        </aside>
+
+        <div class="minimap" aria-label="Мини-карта">
+          <svg viewBox="0 0 130 82"><rect width="130" height="82" fill="var(--sheet)"/><path d="M0 16h130M0 32h130M0 48h130M0 64h130M20 0v82M40 0v82M60 0v82M80 0v82M100 0v82M120 0v82" stroke="var(--grid)" stroke-width=".5"/><rect class="mini-node" x="12" y="20" width="25" height="15"/><rect class="mini-node" x="46" y="14" width="30" height="24" style="fill:var(--ochre)"/><rect class="mini-node" x="24" y="52" width="28" height="15"/><rect class="mini-node" x="62" y="54" width="27" height="18"/><rect class="mini-node" x="94" y="24" width="23" height="34" style="fill:var(--aurora)"/><path d="M37 27h9M48 41l-8 11M76 37l18 6" stroke="var(--ink)" stroke-width="1"/><rect class="mini-view" x="4" y="5" width="100" height="68"/></svg>
+        </div>
+      </main>
+    </section>
+  </div>
+  <div class="noise"></div>
+
+  <script>
+    const themeButton = document.getElementById('theme-toggle');
+    themeButton.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      themeButton.querySelector('span').textContent = document.body.classList.contains('dark') ? 'Светлая тема' : 'Тёмная тема';
+    });
+    const canvas = document.getElementById('canvas');
+    document.querySelectorAll('[data-sheet]').forEach((button) => {
+      if (button === canvas) return;
+      button.addEventListener('click', () => {
+        canvas.dataset.sheet = button.dataset.sheet;
+        document.querySelectorAll('.sheet-switch button').forEach((item) => item.classList.toggle('active', item === button));
+      });
+    });
+  </script>
+</body>
+</html>
