@@ -51,7 +51,7 @@ export function MorePage() {
     },
     {
       label: 'Настройки',
-      hint: 'Тема, напоминания, профиль',
+      hint: 'Внешний вид, доска, уведомления',
       icon: SettingsIcon,
       run: () => navigate('settings'),
     },

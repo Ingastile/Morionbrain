@@ -51,6 +51,11 @@ interface Cmd {
 
 export function CommandPalette() {
   const open = useUiStore((s) => s.paletteOpen);
+  // Подписка нужна, чтобы команды вроде «Вставить» честно гасились, когда делать нечего
+  const pastLen = useCanvasStore((st) => st.past.length);
+  const futureLen = useCanvasStore((st) => st.future.length);
+  const hasClipboard = useCanvasStore((st) => st.clipboard !== null);
+  const selectionLen = useCanvasStore((st) => st.selectedIds.length);
   const close = () => useUiStore.getState().setPaletteOpen(false);
   const [q, setQ] = useState('');
 
@@ -299,6 +304,15 @@ export function CommandPalette() {
     ];
   }, []);
 
+  const unavailable = new Set<string>();
+  if (pastLen === 0) unavailable.add('undo');
+  if (futureLen === 0) unavailable.add('redo');
+  if (!hasClipboard) unavailable.add('paste');
+  if (selectionLen === 0) {
+    unavailable.add('copy');
+    unavailable.add('delete');
+  }
+
   const filtered = q.trim()
     ? commands.filter((c) =>
         (c.label + ' ' + c.hint).toLowerCase().includes(q.trim().toLowerCase()),
@@ -327,6 +341,7 @@ export function CommandPalette() {
               <Command size={16} className="text-accent shrink-0" />
               <input
                 className="input !border-0 !bg-transparent !p-0 text-sm"
+                aria-label="Фильтр команд"
                 placeholder="Фильтр команд (необязательно)…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -345,6 +360,7 @@ export function CommandPalette() {
                   key={c.id}
                   type="button"
                   title={c.hint}
+                  disabled={unavailable.has(c.id)}
                   className="btn w-full justify-start !px-3 !py-2.5"
                   onClick={() => void c.run()}
                 >

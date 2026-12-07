@@ -1,6 +1,5 @@
 // Правая панель: детали выбранной карточки — свойства, теги, вложения, связи.
 import { format } from 'date-fns';
-import { ru } from 'date-fns/locale';
 import { Paperclip, Trash2, X, ExternalLink } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCanvasStore } from '../stores/canvasStore';
@@ -111,6 +110,7 @@ export function DetailsPanel() {
   const card = useCanvasStore((s) => s.cards.find((c) => c.id === s.selectedIds[0]));
   const edges = useCanvasStore((s) => s.edges);
   const updateCard = useCanvasStore((s) => s.updateCard);
+  const deleteCards = useCanvasStore((s) => s.deleteCards);
   const deleteEdge = useCanvasStore((s) => s.deleteEdge);
   const notes = useNotesStore();
   const tasks = useTasksStore();
@@ -336,23 +336,15 @@ export function DetailsPanel() {
               {links.length === 0 && <div className="text-[11px] text-dim">Нет связей</div>}
             </div>
           </div>
-          <div className="text-[10px] text-dim">
-            Создана на доске ·{' '}
-            {card.type === 'note'
-              ? 'Заметка'
-              : card.type === 'task'
-                ? 'Задача'
-                : card.type === 'image'
-                  ? 'Картинка'
-                  : card.type === 'file'
-                    ? 'Файл'
-                    : card.type === 'drawing'
-                      ? 'Рисунок'
-                      : 'Группа'}
-            {task?.deadline
-              ? ` · Дедлайн ${format(task.deadline, 'd MMMM yyyy', { locale: ru })}`
-              : ''}
-          </div>
+          <button
+            type="button"
+            className="btn w-full justify-center"
+            title="Удалить карточку с доски"
+            style={{ color: 'var(--danger)' }}
+            onClick={() => void deleteCards([card.id])}
+          >
+            <Trash2 size={14} /> Удалить карточку
+          </button>
         </div>
       </aside>
     </>

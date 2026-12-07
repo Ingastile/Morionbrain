@@ -1,6 +1,6 @@
 // Мобильная шапка: название раздела, overflow-меню «⋮» (отменить/повторить/уместить),
 // кнопка «Команды». Выпадающие списки досок — кнопкой слева.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Command,
   MoreVertical,
@@ -29,7 +29,8 @@ const TITLES: Record<string, string> = {
   tags: 'Теги',
   search: 'Поиск',
   profile: 'Профиль',
-  settings: 'Ещё',
+  settings: 'Настройки',
+  more: 'Ещё',
 };
 
 export function MobileHeader() {
@@ -39,6 +40,12 @@ export function MobileHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [boardsOpen, setBoardsOpen] = useState(false);
   const board = boards.find((b) => b.id === currentBoardId);
+
+  // Меню не должны «висеть» поверх другого раздела после перехода
+  useEffect(() => {
+    setBoardsOpen(false);
+    setMenuOpen(false);
+  }, [view]);
   const userName = useSettingsStore((st) => st.userName);
   const userAvatar = useSettingsStore((st) => st.userAvatar);
 

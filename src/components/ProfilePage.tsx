@@ -52,6 +52,7 @@ function AutoTextarea({
     <textarea
       ref={ref}
       value={value}
+      aria-label={placeholder ?? 'Текст'}
       placeholder={placeholder}
       autoFocus={autoFocus}
       onChange={(e) => onChange(e.target.value)}

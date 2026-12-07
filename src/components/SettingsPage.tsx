@@ -1,24 +1,22 @@
 // «Настройки приложения» — только про само приложение.
 // Всё личное (имя, аватарка, лента, резервные копии) живёт в профиле.
 import { useState } from 'react';
-import { Bell, Download, Info, LayoutGrid, Palette, Plug, Tablet, Upload } from 'lucide-react';
+import { Bell, Download, Info, LayoutGrid, Palette, Sparkles, Upload } from 'lucide-react';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { exportAll, exportBoard, importAll } from '../services/storage';
 import { testNotification } from '../services/notifications';
 import { APP_LICENSE, APP_NAME, APP_REPO, APP_VERSION } from '../appInfo';
 
-type Tab = 'look' | 'pen' | 'board' | 'notify' | 'icons' | 'plugins' | 'data' | 'about';
+type Tab = 'look' | 'board' | 'notify' | 'data' | 'about' | 'soon';
 
 const TABS: { id: Tab; label: string; icon: typeof Palette }[] = [
   { id: 'look', label: 'Внешний вид', icon: Palette },
-  { id: 'pen', label: 'Планшет и перо', icon: Tablet },
   { id: 'board', label: 'Доска', icon: LayoutGrid },
   { id: 'notify', label: 'Уведомления', icon: Bell },
-  { id: 'icons', label: 'Иконки', icon: Palette },
-  { id: 'plugins', label: 'Плагины', icon: Plug },
   { id: 'data', label: 'Экспорт и импорт', icon: Download },
   { id: 'about', label: 'О приложении', icon: Info },
+  { id: 'soon', label: 'В разработке', icon: Sparkles },
 ];
 
 function Row({
@@ -96,15 +94,6 @@ function Switch({
   );
 }
 
-function Soon({ text }: { text: string }) {
-  return (
-    <div className="card-panel p-4 text-sm text-dim flex items-start gap-2">
-      <Info size={16} className="mt-0.5 shrink-0" />
-      <span>{text}</span>
-    </div>
-  );
-}
-
 export function SettingsPage() {
   const s = useSettingsStore();
   const boards = useBoardsStore((st) => st.boards);
@@ -115,7 +104,7 @@ export function SettingsPage() {
     <div className="h-full flex flex-col">
       <div className="px-3 py-2 border-b border-app bg-panel">
         <h1 className="text-sm font-semibold mb-2">Настройки приложения</h1>
-        <div className="flex gap-1 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap gap-1 pb-0.5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -178,36 +167,6 @@ export function SettingsPage() {
                   onChange={(v) => void s.update({ weekStart: v })}
                 />
               </Row>
-            </>
-          )}
-
-          {tab === 'pen' && (
-            <>
-              <Row title="Чувствительность к нажиму" hint="Для рисования пером">
-                <Switch
-                  checked={s.stylusPressure}
-                  onChange={(v) => void s.update({ stylusPressure: v })}
-                  label="Чувствительность к нажиму"
-                />
-              </Row>
-              <Row
-                title="Сглаживание линий"
-                hint={`Сейчас: ${Math.round(s.stylusSmoothing * 100)}%`}
-              >
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={s.stylusSmoothing}
-                  title="Сглаживание линий"
-                  onChange={(e) => void s.update({ stylusSmoothing: Number(e.target.value) })}
-                  className="w-full"
-                />
-              </Row>
-              <div className="py-3">
-                <Soon text="Пресеты кистей появятся вместе с обновлением рисования: сейчас это заготовки настроек — они сохраняются, но на кисть пока не влияют." />
-              </div>
             </>
           )}
 
@@ -283,23 +242,29 @@ export function SettingsPage() {
             </>
           )}
 
-          {tab === 'icons' && (
-            <div className="py-3">
-              <Soon text="Менеджер слотов иконок и редактор появятся в следующем обновлении. Сейчас карточки используют встроенный набор иконок." />
-            </div>
-          )}
-
-          {tab === 'plugins' && (
+          {tab === 'soon' && (
             <>
-              <Row title="Telegram" hint="Присылать заметки и напоминания в чат">
-                <div className="flex items-center gap-2">
-                  <Switch checked={false} onChange={() => undefined} disabled label="Telegram" />
-                  <span className="text-[11px] text-dim">не подключён</span>
+              <Row title="Кисти и перо" hint="Нажим, сглаживание, наборы кистей">
+                <div className="text-[11px] text-dim">
+                  Рисование пока работает базовыми инструментами. Настройки пера и кистей появятся
+                  вместе с новым холстом.
                 </div>
               </Row>
-              <div className="py-3">
-                <Soon text="Подключение плагинов появится позже: сейчас здесь только место для них, без сетевых запросов и токенов." />
-              </div>
+              <Row title="Иконки карточек" hint="Свой набор иконок на карточках">
+                <div className="text-[11px] text-dim">
+                  Сейчас на карточках встроенные иконки по типу: заметка, задача, файл, рисунок.
+                </div>
+              </Row>
+              <Row title="Плагины" hint="Telegram и другие каналы">
+                <div className="text-[11px] text-dim">
+                  Подключений пока нет: приложение ничего не отправляет наружу.
+                </div>
+              </Row>
+              <Row title="Синхронизация" hint="Одни доски на телефоне и компьютере">
+                <div className="text-[11px] text-dim">
+                  Сейчас данные живут на каждом устройстве отдельно, переносятся копией базы.
+                </div>
+              </Row>
             </>
           )}
 

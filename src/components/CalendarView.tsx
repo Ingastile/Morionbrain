@@ -168,11 +168,6 @@ export function CalendarView() {
                       ))}
                     </span>
                   )}
-                  {dayTasks.length > 0 && (
-                    <span className="absolute bottom-1 right-1.5 text-[9px] text-dim">
-                      {dayTasks.length}
-                    </span>
-                  )}
                 </button>
               );
             })}

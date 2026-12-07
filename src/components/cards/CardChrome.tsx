@@ -1,7 +1,6 @@
 // Общая «рамка» карточки: ресайз, невидимые точки для связей, кнопка удаления.
 import type { ReactNode } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
-import { X } from 'lucide-react';
 import { useCanvasStore } from '../../stores/canvasStore';
 import type { CardNode } from '../../types';
 
@@ -26,7 +25,6 @@ export function CardChrome({
   overflowVisible?: boolean;
 }) {
   const updateCard = useCanvasStore((s) => s.updateCard);
-  const deleteCards = useCanvasStore((s) => s.deleteCards);
   return (
     <div
       className={`relative w-full h-full rounded-2xl shadow-card ${overflowVisible ? 'overflow-visible' : 'overflow-hidden'} flex flex-col ${card.type === 'note' && card.color ? 'card-tinted' : ''} ${className}`}
@@ -52,20 +50,6 @@ export function CardChrome({
       <Handle type="target" position={Position.Top} className="!opacity-0 !w-2 !h-2" />
       <Handle type="source" position={Position.Bottom} className="!opacity-0 !w-2 !h-2" />
       {children}
-      {selected && (
-        <button
-          type="button"
-          title="Удалить карточку"
-          aria-label="Удалить карточку"
-          className="nodrag absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center bg-black/10 hover:bg-red-500 hover:text-white transition-colors"
-          onClick={(e) => {
-            e.stopPropagation();
-            void deleteCards([card.id]);
-          }}
-        >
-          <X size={13} />
-        </button>
-      )}
     </div>
   );
 }
