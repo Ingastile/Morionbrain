@@ -22,6 +22,68 @@ npm run tauri dev        # десктоп-окно с hot reload
 npm run dev              # http://localhost:1420
 ```
 
+## Разработка
+
+Нужен Node 20+ (в CI — 20) и установленные зависимости: `npm install`.
+
+### Проверки
+
+| Команда                | Что делает                                                              |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `npm run typecheck`    | Типы через `tsc --noEmit`: строгий режим, ничего не собирает            |
+| `npm run lint`         | ESLint по `src/`: TypeScript + правила хуков React                      |
+| `npm run check`        | То и другое подряд; CI делает так же, но ещё и валит на предупреждениях |
+| `npm run format`       | Prettier по `src/**/*.{ts,tsx,css}`                                     |
+| `npm run format:check` | Только проверка форматирования, без правок                              |
+
+Отдельно про `npm run build`: это `tsc && vite build`, поэтому успешная сборка
+уже означает, что типы сходятся.
+
+Настройки форматирования — `.prettierrc`: одинарные кавычки, 100 символов в
+строке, запятые в конце, переводы строк LF. ESLint — `eslint.config.js` (flat
+config): игнорируются `dist`, `src-tauri`, `node_modules`; `no-explicit-any`
+отключён, неиспользуемые переменные дают предупреждение (аргументы с `_` не
+ругаются).
+
+`npm run format` проходит только по `src/` — README, `package.json` и прочие
+`.md`/`.json` форматируются хуком при коммите.
+
+### Хуки (husky)
+
+`npm install` запускает скрипт `prepare` → `husky`, и хук `.husky/pre-commit`
+включается сам. Хук один и делает одно: `npx lint-staged`.
+
+Что происходит при `git commit`:
+
+- `*.{ts,tsx}` → `eslint --fix`, затем `prettier --write`;
+- `*.{css,json,md}` → `prettier --write`.
+
+То есть к закоммиченным файлам применяются автоисправимые замечания и
+форматирование, а коммит падает, если ESLint нашёл что-то, что сам не чинит.
+Обойти хук можно через `git commit --no-verify`, но ровно то же самое упадёт в
+CI — быстрее исправить локально.
+
+Если хуки не срабатывают (клон без установки зависимостей, обновление husky):
+
+```bash
+npm install        # или отдельно:
+npm run prepare
+```
+
+### CI
+
+`.github/workflows/ci.yml` на каждый push и pull request в `main`:
+
+1. `npm ci`;
+2. `npx tsc --noEmit`;
+3. `npx eslint . --ext .ts,.tsx --max-warnings=0` — строже локального
+   `npm run lint`: проверяется весь репозиторий, и любое предупреждение валит
+   сборку;
+4. `npm run build`, готовый `dist/` уходит артефактом.
+
+Релизы собираются не здесь, а по тегам `v*`: `.github/workflows/release-linux.yml`
+и `release-android.yml` (см. разделы сборки ниже).
+
 ## Сборка для Linux Debian (.deb — основной, AppImage — дополнительно)
 
 1. Системные зависимости:
