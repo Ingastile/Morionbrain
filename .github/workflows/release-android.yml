@@ -99,7 +99,14 @@ jobs:
           fi
 
           KS="$RUNNER_TEMP/release.keystore"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          # Секрет может прийти с переносами строк — вычищаем любые пробельные символы
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KS" 2>/dev/null || true
+          KS_SIZE=$(wc -c < "$KS" 2>/dev/null || echo 0)
+          if [ "${KS_SIZE:-0}" -lt 1000 ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 не декодируется в keystore (получено ${KS_SIZE} байт). Похоже, в секрет вставлена не base64-строка, а что-то другое."
+            exit 1
+          fi
+          echo "keystore: ${KS_SIZE} байт"
           chmod 600 "$KS"
 
           "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
