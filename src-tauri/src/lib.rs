@@ -14,9 +14,10 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .setup(|app| {
+        .setup(|_app| {
             #[cfg(desktop)]
             {
+                let app = _app;
                 // События меню уходят во фронтенд как `menu-event` с payload = id пункта.
                 // API меню есть только на десктопе, поэтому регистрация живёт здесь.
                 app.on_menu_event(|app, event| {

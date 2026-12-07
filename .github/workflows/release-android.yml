@@ -10,6 +10,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-22.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -32,24 +33,33 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK
+      # В образе ubuntu-22.04 Android SDK и NDK уже предустановлены:
+      # ANDROID_HOME=/usr/local/lib/android/sdk, ANDROID_NDK_HOME=.../ndk/27.3.13750724
+      # Отдельный setup-android не нужен и только ломается.
+      - name: Android env (preinstalled SDK)
         run: |
-          sdkmanager --install "ndk;27.0.12077973"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> $GITHUB_ENV
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT}}"
+          echo "SDK=$SDK"
+          echo "NDK=$NDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install npm deps
         run: npm ci
 
+      # ВАЖНО: только `npx tauri ...`. Через `npm run tauri android build --apk`
+      # npm съедает флаги (--apk/--target) как собственные опции, и tauri их не видит.
       - name: Init Android project (если ещё не закоммичен gen/android)
-        run: npm run tauri android init
+        run: npx tauri android init
 
       - name: Build APK
-        run: npm run tauri android build --apk
-        env:
-          NDK_HOME: ${{ env.NDK_HOME }}
+        run: npx tauri android build --apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
