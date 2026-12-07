@@ -103,6 +103,10 @@ export interface Drawing {
 
 export interface Settings {
   userName: string;
+  /** Аватарка как data URL; пусто — показываем логотип приложения */
+  userAvatar: string;
+  /** Тумблер «Открыть ленту для друзей» — задел на будущее */
+  feedOpenForFriends: boolean;
   /** Статус как в соцсетях — одна строка, без ограничения длины */
   userStatus: string;
   /** Описание/био профиля — свободный текст, без ограничения длины */
@@ -111,12 +115,42 @@ export interface Settings {
   weekStart: 0 | 1; // 0 = воскресенье, 1 = понедельник
   remindMinutes: number; // за сколько минут напоминать о дедлайне
   onboarded: boolean;
+
+  // --- Настройки приложения: внешний вид ---
+  fontScale: number; // 1 = обычный
+  boardBackground: 'dots' | 'lines' | 'none';
+
+  // --- Настройки приложения: доска ---
+  gridSize: number;
+  snapToGrid: boolean;
+  defaultEdgeStyle: 'solid' | 'dashed';
+
+  // --- Настройки приложения: планшет и перо ---
+  stylusPressure: boolean;
+  stylusSmoothing: number; // 0..1
+
+  // --- Настройки приложения: уведомления ---
+  notifyType: 'off' | 'system';
+
+  // --- Настройки приложения: плагины ---
+  telegramEnabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   userName: 'Пользователь',
+  userAvatar: '',
   userStatus: '',
   userBio: '',
+  feedOpenForFriends: false,
+  fontScale: 1,
+  boardBackground: 'dots',
+  gridSize: 16,
+  snapToGrid: true,
+  defaultEdgeStyle: 'solid',
+  stylusPressure: true,
+  stylusSmoothing: 0.5,
+  notifyType: 'system',
+  telegramEnabled: false,
   theme: 'system',
   weekStart: 1,
   remindMinutes: 15,
@@ -124,9 +158,16 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Запись в личной ленте профиля. Длина не ограничена. */
+/** Кому видна запись. Сейчас используется только «только я». */
+export type PostVisibility = 'me' | 'friends' | 'all';
+
 export interface Post {
   id: string;
   text: string;
+  /** Картинки записи в виде data URL (уменьшенные) */
+  images: string[];
+  /** Поле сразу под будущих друзей и публичную ленту */
+  visibility: PostVisibility;
   createdAt: number;
   updatedAt: number;
 }

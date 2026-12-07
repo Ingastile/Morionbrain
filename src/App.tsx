@@ -103,12 +103,19 @@ export default function App() {
   const onboarded = useSettingsStore((s) => s.onboarded);
   const view = useUiStore((s) => s.view);
   const isMobile = useUiStore((s) => s.isMobile);
+  const fontScale = useSettingsStore((s) => s.fontScale);
   const setMobile = useUiStore((s) => s.setMobile);
 
   useTheme();
   useNotify();
   useSwipeBack(isMobile);
   useCanvasShortcuts(view === 'board');
+
+  // Масштаб интерфейса: размер шрифта корня влияет на все rem-размеры
+  useEffect(() => {
+    const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+    document.documentElement.style.fontSize = `${16 * scale}px`;
+  }, [fontScale]);
 
   // Первичная загрузка данных
   useEffect(() => {

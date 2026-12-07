@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { CardNode, CardEdge, CardType, Drawing } from '../types';
 import { db } from '../db';
+import { useSettingsStore } from './settingsStore';
 import { uid } from '../utils';
 
 interface Snapshot {
@@ -238,7 +239,8 @@ export const useCanvasStore = create<CanvasState>()(
       const exists = get().edges.some((e) => e.source === source && e.target === target);
       if (exists) return;
       get().snapshot();
-      const edge: CardEdge = { id: uid(), boardId: boardId ?? '', source, target, style: 'solid' };
+      const style = useSettingsStore.getState().defaultEdgeStyle;
+      const edge: CardEdge = { id: uid(), boardId: boardId ?? '', source, target, style };
       await db.edges.add(clone(edge));
       if (get().boardId !== boardId) return;
       set((st) => {

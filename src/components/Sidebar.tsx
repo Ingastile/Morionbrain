@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Inbox,
-  Map,
   CheckSquare,
   Calendar,
   Paperclip,
@@ -17,6 +16,7 @@ import {
 import { useBoardsStore } from '../stores/boardsStore';
 import { useUiStore, type View } from '../stores/uiStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { Avatar } from './Avatar';
 import { BOARD_COLORS } from '../utils';
 
 const NAV: { view: View; label: string; icon: typeof Inbox }[] = [
@@ -34,6 +34,7 @@ export function Sidebar() {
     useBoardsStore();
   const { view, navigate } = useUiStore();
   const userName = useSettingsStore((s) => s.userName);
+  const userAvatar = useSettingsStore((s) => s.userAvatar);
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
   const addBoard = async () => {
@@ -46,12 +47,18 @@ export function Sidebar() {
 
   return (
     <aside className="w-60 shrink-0 flex flex-col border-r border-app bg-panel">
-      <div className="px-4 py-4 flex items-center gap-2 border-b border-app">
-        <div className="w-7 h-7 rounded-xl bg-accent flex items-center justify-center text-white">
-          <Map size={15} />
+      <button
+        type="button"
+        className="px-3 py-3 flex items-center gap-2 border-b border-app w-full text-left hover:bg-soft transition-colors"
+        title="Открыть профиль"
+        onClick={() => navigate('profile')}
+      >
+        <Avatar name={userName} avatar={userAvatar} size={30} />
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold text-sm truncate leading-tight">Второй мозг</div>
+          <div className="text-[11px] text-dim truncate leading-tight">{userName}</div>
         </div>
-        <div className="font-semibold text-sm">Второй мозг</div>
-      </div>
+      </button>
 
       <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
         <div className="px-2 pt-1 pb-1 text-[11px] uppercase tracking-wide text-dim">Доски</div>

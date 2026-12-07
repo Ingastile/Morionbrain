@@ -52,6 +52,20 @@ export class BrainDB extends Dexie {
     this.version(3).stores({
       posts: 'id, createdAt',
     });
+    // Версия 4 — у записи появились картинки и видимость (задел на друзей)
+    this.version(4)
+      .stores({
+        posts: 'id, createdAt, visibility',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('posts')
+          .toCollection()
+          .modify((post: { images?: string[]; visibility?: string }) => {
+            if (!Array.isArray(post.images)) post.images = [];
+            if (!post.visibility) post.visibility = 'me';
+          }),
+      );
   }
 }
 

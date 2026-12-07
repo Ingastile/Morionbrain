@@ -56,16 +56,8 @@ function parseSettings(value: unknown): Settings | undefined {
   ) {
     throw new Error('Некорректные настройки в файле импорта.');
   }
-  return {
-    userName: settings.userName,
-    // Новые поля могут отсутствовать в старом файле бэкапа
-    userStatus: typeof settings.userStatus === 'string' ? settings.userStatus : '',
-    userBio: typeof settings.userBio === 'string' ? settings.userBio : '',
-    theme: settings.theme as Settings['theme'],
-    weekStart: settings.weekStart,
-    remindMinutes: settings.remindMinutes,
-    onboarded: settings.onboarded,
-  };
+  // Дефолты + то, что реально пришло из файла: старые бэкапы остаются совместимыми
+  return { ...DEFAULT_SETTINGS, ...settings, theme: settings.theme as Settings['theme'] };
 }
 
 async function snapshotAll(): Promise<Dump> {

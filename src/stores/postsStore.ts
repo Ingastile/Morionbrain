@@ -8,8 +8,8 @@ import { uid } from '../utils';
 interface PostsState {
   posts: Post[];
   load(): Promise<void>;
-  add(text: string): Promise<Post | null>;
-  update(id: string, text: string): Promise<void>;
+  add(text: string, images?: string[]): Promise<Post | null>;
+  update(id: string, text: string, images?: string[]): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
@@ -26,12 +26,15 @@ export const usePostsStore = create<PostsState>()(
       });
     },
 
-    async add(text) {
+    async add(text, images = []) {
       const body = text.trim();
-      if (!body) return null;
+      if (!body && images.length === 0) return null;
       const post: Post = {
         id: uid(),
         text: body,
+        images,
+        // Пока лента личная: по умолчанию «только я»
+        visibility: 'me',
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -42,16 +45,18 @@ export const usePostsStore = create<PostsState>()(
       return post;
     },
 
-    async update(id, text) {
+    async update(id, text, images) {
       const body = text.trim();
-      if (!body) return;
       const updatedAt = Date.now();
-      await db.posts.update(id, { text: body, updatedAt });
+      const patch: Partial<Post> = { text: body, updatedAt };
+      if (images) patch.images = images;
+      await db.posts.update(id, patch);
       set((st) => {
         const p = st.posts.find((x) => x.id === id);
         if (p) {
           p.text = body;
           p.updatedAt = updatedAt;
+          if (images) p.images = images;
         }
       });
     },

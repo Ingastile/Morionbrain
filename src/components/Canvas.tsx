@@ -18,6 +18,7 @@ import { Minus, Plus, Maximize, Link2 } from 'lucide-react';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { useNotesStore } from '../stores/notesStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useUiStore } from '../stores/uiStore';
 import { canvasApi } from '../canvasApi';
 import type { CardNode } from '../types';
@@ -42,6 +43,7 @@ const edgeTypes = { labeled: LabeledEdge };
 
 export function Canvas() {
   const currentBoardId = useBoardsStore((s) => s.currentBoardId);
+  const settings = useSettingsStore();
   const canvas = useCanvasStore();
   const startCardEdit = useUiStore((s) => s.startCardEdit);
   const stopCardEdit = useUiStore((s) => s.stopCardEdit);
@@ -217,15 +219,26 @@ export function Canvas() {
         // --- Поведение мыши/тача ---
         panOnDrag={!canvas.selectMode}
         selectionOnDrag={canvas.selectMode}
-        snapToGrid
+        snapToGrid={settings.snapToGrid}
         zoomOnDoubleClick={false}
-        snapGrid={[16, 16]}
+        snapGrid={[settings.gridSize, settings.gridSize]}
         fitView
         minZoom={0.1}
         maxZoom={2.5}
         className="bg-app"
       >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} color="var(--border)" />
+        {settings.boardBackground !== 'none' && (
+          <Background
+            variant={
+              settings.boardBackground === 'lines'
+                ? BackgroundVariant.Lines
+                : BackgroundVariant.Dots
+            }
+            gap={settings.boardBackground === 'lines' ? settings.gridSize * 2 : 24}
+            size={settings.boardBackground === 'lines' ? 1 : 1.5}
+            color="var(--border)"
+          />
+        )}
         <MiniMap
           position="bottom-right"
           pannable

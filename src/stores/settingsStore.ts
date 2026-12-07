@@ -72,15 +72,26 @@ export const useSettingsStore = create<SettingsState>()(
       set((st) => {
         Object.assign(st, patch);
       });
-      const { userName, userStatus, userBio, theme, weekStart, remindMinutes, onboarded } = get();
+      const s = get();
       await enqueueSettingsWrite({
-        userName,
-        userStatus,
-        userBio,
-        theme,
-        weekStart,
-        remindMinutes,
-        onboarded,
+        userName: s.userName,
+        userAvatar: s.userAvatar,
+        userStatus: s.userStatus,
+        userBio: s.userBio,
+        feedOpenForFriends: s.feedOpenForFriends,
+        theme: s.theme,
+        weekStart: s.weekStart,
+        remindMinutes: s.remindMinutes,
+        onboarded: s.onboarded,
+        fontScale: s.fontScale,
+        boardBackground: s.boardBackground,
+        gridSize: s.gridSize,
+        snapToGrid: s.snapToGrid,
+        defaultEdgeStyle: s.defaultEdgeStyle,
+        stylusPressure: s.stylusPressure,
+        stylusSmoothing: s.stylusSmoothing,
+        notifyType: s.notifyType,
+        telegramEnabled: s.telegramEnabled,
       });
     },
   })),

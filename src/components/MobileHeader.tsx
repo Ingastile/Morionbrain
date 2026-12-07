@@ -18,6 +18,8 @@ import { useCanvasStore } from '../stores/canvasStore';
 import { canvasApi } from '../canvasApi';
 import { exportBoard } from '../services/storage';
 import { BOARD_COLORS } from '../utils';
+import { useSettingsStore } from '../stores/settingsStore';
+import { Avatar } from './Avatar';
 
 const TITLES: Record<string, string> = {
   board: 'Карта',
@@ -38,6 +40,8 @@ export function MobileHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [boardsOpen, setBoardsOpen] = useState(false);
   const board = boards.find((b) => b.id === currentBoardId);
+  const userName = useSettingsStore((st) => st.userName);
+  const userAvatar = useSettingsStore((st) => st.userAvatar);
 
   return (
     <div className="shrink-0 border-b border-app bg-panel px-1.5 py-1 flex items-center gap-1 relative">
@@ -66,6 +70,15 @@ export function MobileHeader() {
         onClick={() => setPaletteOpen(true)}
       >
         <Command size={17} />
+      </button>
+      <button
+        type="button"
+        className="ml-0.5 shrink-0"
+        title="Профиль"
+        aria-label="Открыть профиль"
+        onClick={() => navigate('profile')}
+      >
+        <Avatar name={userName} avatar={userAvatar} size={30} />
       </button>
       {view === 'board' && (
         <button
