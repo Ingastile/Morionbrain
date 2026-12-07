@@ -10,9 +10,13 @@ export const isTauri = (): boolean =>
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export function stripHtml(html: string): string {
+  // Блочные теги разделяем пробелом, иначе текст соседних абзацев слипается
+  const spaced = html
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(p|div|li|h[1-6]|blockquote|tr|td|th|section|article|ul|ol)>/gi, '$& ');
   const d = document.createElement('div');
-  d.innerHTML = html;
-  return (d.textContent ?? '').trim();
+  d.innerHTML = spaced;
+  return (d.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
 export function bytesToSize(n: number): string {

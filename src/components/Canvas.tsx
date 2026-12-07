@@ -1,6 +1,6 @@
 // Бесконечный канвас доски на React Flow.
 // ВАЖНО: никаких горячих клавиш — deleteKeyCode и прочие отключены явно.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ReactFlow,
   Background,
@@ -49,11 +49,24 @@ export function Canvas() {
   const stopCardEdit = useUiStore((s) => s.stopCardEdit);
   const openDrawing = useUiStore((s) => s.openDrawing);
   const setDetailsOpen = useUiStore((s) => s.setDetailsOpen);
+  const isMobile = useUiStore((s) => s.isMobile);
   const [menu, setMenu] = useState<CtxMenuState | null>(null);
 
   useEffect(() => {
     if (currentBoardId) void useCanvasStore.getState().loadBoard(currentBoardId);
   }, [currentBoardId]);
+
+  // Карточки приходят асинхронно, поэтому встроенный fitView успевает подогнать
+  // пустое поле. Как только доска загрузилась — подгоняем вид по-настоящему.
+  const fittedBoard = useRef<string | null>(null);
+  useEffect(() => {
+    if (!currentBoardId || canvas.boardId !== currentBoardId) return;
+    if (canvas.cards.length === 0) return;
+    if (fittedBoard.current === currentBoardId) return;
+    fittedBoard.current = currentBoardId;
+    const timer = window.setTimeout(() => canvasApi.fit(), 80);
+    return () => window.clearTimeout(timer);
+  }, [currentBoardId, canvas.boardId, canvas.cards.length]);
 
   const nodes: Node[] = useMemo(
     () =>
@@ -239,46 +252,50 @@ export function Canvas() {
             color="var(--border)"
           />
         )}
-        <MiniMap
-          position="bottom-right"
-          pannable
-          zoomable
-          className="!w-36 !h-24"
-          maskColor="rgba(0,0,0,0.12)"
-          nodeColor={(n) => (n.data as { card?: CardNode })?.card?.color ?? '#a5b4fc'}
-        />
+        {!isMobile && (
+          <MiniMap
+            position="bottom-right"
+            pannable
+            zoomable
+            className="!w-36 !h-24"
+            maskColor="rgba(0,0,0,0.12)"
+            nodeColor={(n) => (n.data as { card?: CardNode })?.card?.color ?? '#a5b4fc'}
+          />
+        )}
       </ReactFlow>
 
-      {/* Зум-панель в углу — только кнопки */}
-      <div className="absolute bottom-3 left-3 flex flex-col gap-1 card-panel p-1 z-10">
-        <button
-          type="button"
-          className="btn !p-2 justify-center"
-          title="Приблизить"
-          aria-label="Приблизить"
-          onClick={() => canvasApi.zoomIn()}
-        >
-          <Plus size={15} />
-        </button>
-        <button
-          type="button"
-          className="btn !p-2 justify-center"
-          title="Отдалить"
-          aria-label="Отдалить"
-          onClick={() => canvasApi.zoomOut()}
-        >
-          <Minus size={15} />
-        </button>
-        <button
-          type="button"
-          className="btn !p-2 justify-center"
-          title="Уместить на экране"
-          aria-label="Уместить на экране"
-          onClick={() => canvasApi.fit()}
-        >
-          <Maximize size={15} />
-        </button>
-      </div>
+      {/* Зум-панель в углу — только на десктопе: на телефоне есть щипок и «⋮» → «Уместить» */}
+      {!isMobile && (
+        <div className="absolute bottom-3 left-3 flex flex-col gap-1 card-panel p-1 z-10">
+          <button
+            type="button"
+            className="btn !p-2 justify-center"
+            title="Приблизить"
+            aria-label="Приблизить"
+            onClick={() => canvasApi.zoomIn()}
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            type="button"
+            className="btn !p-2 justify-center"
+            title="Отдалить"
+            aria-label="Отдалить"
+            onClick={() => canvasApi.zoomOut()}
+          >
+            <Minus size={15} />
+          </button>
+          <button
+            type="button"
+            className="btn !p-2 justify-center"
+            title="Уместить на экране"
+            aria-label="Уместить на экране"
+            onClick={() => canvasApi.fit()}
+          >
+            <Maximize size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Баннер режима связывания */}
       {canvas.linking && (

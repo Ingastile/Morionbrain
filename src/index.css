@@ -111,6 +111,13 @@ html.dark {
 .react-flow__node {
   font-family: inherit;
 }
+/* React Flow рисует свой бордюр вокруг узла типа group — у нас своя рамка */
+.react-flow__node-group {
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .react-flow__nodesselection-rect {
   pointer-events: none;
 }

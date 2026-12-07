@@ -22,6 +22,8 @@ interface UiState {
   drawingCardId: string | null;
   paletteOpen: boolean;
   aboutOpen: boolean;
+  /** Окно создания доски с выбором шаблона */
+  newBoardOpen: boolean;
   detailsOpen: boolean;
   searchQuery: string;
   isMobile: boolean;
@@ -37,6 +39,7 @@ interface UiState {
   closeDrawing(): void;
   setPaletteOpen(v: boolean): void;
   setAboutOpen(v: boolean): void;
+  setNewBoardOpen(v: boolean): void;
   setDetailsOpen(v: boolean): void;
   setSearchQuery(q: string): void;
   setMobile(v: boolean): void;
@@ -51,6 +54,7 @@ export const useUiStore = create<UiState>()(
     drawingCardId: null,
     paletteOpen: false,
     aboutOpen: false,
+    newBoardOpen: false,
     detailsOpen: false,
     searchQuery: '',
     isMobile: typeof window !== 'undefined' ? window.innerWidth < 768 : false,
@@ -109,6 +113,11 @@ export const useUiStore = create<UiState>()(
     setAboutOpen(v) {
       set((st) => {
         st.aboutOpen = v;
+      });
+    },
+    setNewBoardOpen(v) {
+      set((st) => {
+        st.newBoardOpen = v;
       });
     },
     setDetailsOpen(v) {

@@ -92,6 +92,10 @@ export const useSettingsStore = create<SettingsState>()(
         stylusSmoothing: s.stylusSmoothing,
         notifyType: s.notifyType,
         telegramEnabled: s.telegramEnabled,
+        autoBackup: s.autoBackup,
+        backupEveryHours: s.backupEveryHours,
+        backupKeep: s.backupKeep,
+        lastBackupAt: s.lastBackupAt,
       });
     },
   })),

@@ -17,7 +17,6 @@ import { useBoardsStore } from '../stores/boardsStore';
 import { useCanvasStore } from '../stores/canvasStore';
 import { canvasApi } from '../canvasApi';
 import { exportBoard } from '../services/storage';
-import { BOARD_COLORS } from '../utils';
 import { useSettingsStore } from '../stores/settingsStore';
 import { Avatar } from './Avatar';
 
@@ -35,7 +34,7 @@ const TITLES: Record<string, string> = {
 
 export function MobileHeader() {
   const { view, navigate, setPaletteOpen } = useUiStore();
-  const { boards, currentBoardId, setCurrent, createBoard } = useBoardsStore();
+  const { boards, currentBoardId, setCurrent } = useBoardsStore();
   const canvas = useCanvasStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [boardsOpen, setBoardsOpen] = useState(false);
@@ -116,13 +115,9 @@ export function MobileHeader() {
             type="button"
             className="btn w-full justify-start !px-3 !py-2.5 text-dim"
             title="Создать доску"
-            onClick={async () => {
-              const name = window.prompt('Название новой доски:', 'Новая доска');
-              if (name) {
-                await createBoard(name, BOARD_COLORS[boards.length % BOARD_COLORS.length]);
-                navigate('board');
-              }
+            onClick={() => {
               setBoardsOpen(false);
+              useUiStore.getState().setNewBoardOpen(true);
             }}
           >
             <Plus size={15} /> Новая доска

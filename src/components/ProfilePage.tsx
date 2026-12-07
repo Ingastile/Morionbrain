@@ -20,7 +20,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { usePostsStore } from '../stores/postsStore';
 import { useUiStore } from '../stores/uiStore';
 import { pickImagesAsDataUrls } from '../services/images';
-import { exportAll, importAll } from '../services/storage';
+import { BackupsSection } from './BackupsSection';
 import type { Post } from '../types';
 
 /** Поле, которое растёт под текст: без внутреннего скролла и без лимита символов. */
@@ -457,30 +457,7 @@ export function ProfilePage() {
             </button>
           </div>
 
-          <div className="px-4 py-3.5 border-t border-app">
-            <div className="text-sm mb-1">Резервные копии</div>
-            <div className="text-[11px] text-dim mb-2">
-              Это ваши данные: сохраните копию в файл или восстановите из него.
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                className="btn"
-                title="Сохранить резервную копию в файл"
-                onClick={() => void exportAll()}
-              >
-                Сохранить копию
-              </button>
-              <button
-                type="button"
-                className="btn"
-                title="Восстановить данные из файла"
-                onClick={() => void importAll()}
-              >
-                Восстановить из копии
-              </button>
-            </div>
-          </div>
+          <BackupsSection />
         </section>
 
         {/* ===== Переход к настройкам приложения ===== */}

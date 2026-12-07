@@ -134,6 +134,15 @@ export interface Settings {
 
   // --- Настройки приложения: плагины ---
   telegramEnabled: boolean;
+
+  // --- Профиль: автоматические резервные копии ---
+  autoBackup: boolean;
+  /** Как часто делать копию, в часах */
+  backupEveryHours: number;
+  /** Сколько последних копий хранить */
+  backupKeep: number;
+  /** Когда последний раз делали копию (0 — ещё ни разу) */
+  lastBackupAt: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -155,6 +164,10 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStart: 1,
   remindMinutes: 15,
   onboarded: false,
+  autoBackup: true,
+  backupEveryHours: 24,
+  backupKeep: 10,
+  lastBackupAt: 0,
 };
 
 /** Запись в личной ленте профиля. Длина не ограничена. */

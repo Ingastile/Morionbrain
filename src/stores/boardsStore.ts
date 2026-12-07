@@ -3,12 +3,35 @@ import { immer } from 'zustand/middleware/immer';
 import type { Board } from '../types';
 import { db, seedIfEmpty } from '../db';
 import { uid } from '../utils';
+import { applyTemplate, type TemplateId } from '../templates';
+import { useNotesStore } from './notesStore';
+import { useTasksStore } from './tasksStore';
+
+const LAST_BOARD_KEY = 'second-brain:last-board';
+
+function rememberBoard(id: string): void {
+  try {
+    localStorage.setItem(LAST_BOARD_KEY, id);
+  } catch {
+    // приватный режим или запрет хранилища — не критично
+  }
+}
+
+function rememberedBoard(): string | null {
+  try {
+    return localStorage.getItem(LAST_BOARD_KEY);
+  } catch {
+    return null;
+  }
+}
 
 interface BoardsState {
   boards: Board[];
   currentBoardId: string | null;
   init(): Promise<void>;
   createBoard(name: string, color: string): Promise<string>;
+  /** Создаёт доску и сразу наполняет её содержимым выбранного шаблона. */
+  createBoardFromTemplate(name: string, color: string, template: TemplateId): Promise<string>;
   renameBoard(id: string, name: string): Promise<void>;
   setBoardColor(id: string, color: string): Promise<void>;
   deleteBoard(id: string): Promise<void>;
@@ -23,15 +46,47 @@ export const useBoardsStore = create<BoardsState>()(
     async init() {
       const seeded = await seedIfEmpty();
       const boards = await db.boards.orderBy('createdAt').toArray();
+      const last = rememberedBoard();
+      const restore = last && boards.some((b) => b.id === last) ? last : null;
       set((st) => {
         st.boards = boards;
-        st.currentBoardId = st.currentBoardId ?? seeded.id;
+        st.currentBoardId = st.currentBoardId ?? restore ?? seeded.id;
       });
     },
 
     async createBoard(name, color) {
-      const board: Board = { id: uid(), name: name.trim() || 'Новая доска', color, createdAt: Date.now() };
+      const board: Board = {
+        id: uid(),
+        name: name.trim() || 'Новая доска',
+        color,
+        createdAt: Date.now(),
+      };
       await db.boards.add(board);
+      rememberBoard(board.id);
+      set((st) => {
+        st.boards.push(board);
+        st.currentBoardId = board.id;
+      });
+      return board.id;
+    },
+
+    async createBoardFromTemplate(name, color, template) {
+      const board: Board = {
+        id: uid(),
+        name: name.trim() || 'Новая доска',
+        color,
+        createdAt: Date.now(),
+      };
+      await db.boards.add(board);
+      try {
+        await applyTemplate(board.id, template);
+      } catch (error) {
+        console.error('Не удалось наполнить доску по шаблону', error);
+      }
+      // Новые заметки и задачи должны появиться в памяти сразу, иначе карточки
+      // покажутся пустыми до перезапуска.
+      await Promise.all([useNotesStore.getState().load(), useTasksStore.getState().load()]);
+      rememberBoard(board.id);
       set((st) => {
         st.boards.push(board);
         st.currentBoardId = board.id;
@@ -76,6 +131,7 @@ export const useBoardsStore = create<BoardsState>()(
     },
 
     setCurrent(id) {
+      rememberBoard(id);
       set((st) => {
         st.currentBoardId = id;
       });

@@ -60,7 +60,7 @@ function parseSettings(value: unknown): Settings | undefined {
   return { ...DEFAULT_SETTINGS, ...settings, theme: settings.theme as Settings['theme'] };
 }
 
-async function snapshotAll(): Promise<Dump> {
+export async function snapshotAll(): Promise<Dump> {
   return db.transaction(
     'r',
     [
@@ -182,57 +182,50 @@ async function writeTauriSettings(settings: Settings): Promise<void> {
   await store.save();
 }
 
-export async function importAll(): Promise<boolean> {
-  let restored: RestoredAttachments | null = null;
-  let settings: Settings | undefined;
+export type ApplyResult = { missingData: number; warnings: string[] };
+
+/** Разбирает текст экспорта в структуру базы. Бросает понятную ошибку на мусоре. */
+export function parseDump(text: string): Dump {
+  let raw: Partial<Dump>;
   try {
-    const text = await openJsonFile();
-    if (!text) return false;
-    let raw: Partial<Dump>;
-    try {
-      raw = JSON.parse(text) as Partial<Dump>;
-    } catch {
-      window.alert('Файл повреждён или это не JSON-экспорт приложения.');
-      return false;
-    }
-    if (
-      !raw ||
-      !Array.isArray(raw.boards) ||
-      !Array.isArray(raw.cards) ||
-      !Array.isArray(raw.edges) ||
-      !Array.isArray(raw.notes) ||
-      !Array.isArray(raw.tasks)
-    ) {
-      window.alert('Файл не похож на экспорт «Второго мозга».');
-      return false;
-    }
+    raw = JSON.parse(text) as Partial<Dump>;
+  } catch {
+    throw new Error('Файл повреждён или это не JSON-экспорт приложения');
+  }
+  if (
+    !raw ||
+    !Array.isArray(raw.boards) ||
+    !Array.isArray(raw.cards) ||
+    !Array.isArray(raw.edges) ||
+    !Array.isArray(raw.notes) ||
+    !Array.isArray(raw.tasks)
+  ) {
+    throw new Error('Файл не похож на экспорт «Второго мозга»');
+  }
 
-    settings = parseSettings(raw.settings);
-    const dump: Dump = {
-      version: 1,
-      exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
-      boards: raw.boards,
-      cards: raw.cards,
-      edges: raw.edges,
-      notes: raw.notes,
-      tasks: raw.tasks,
-      attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
-      tags: Array.isArray(raw.tags) ? raw.tags : [],
-      drawings: Array.isArray(raw.drawings) ? raw.drawings : [],
-      settings,
-    };
-    const missingData = dump.attachments.filter(
-      (attachment) => typeof attachment.dataUrl !== 'string' || !attachment.dataUrl,
-    ).length;
-    const legacyWarning = missingData
-      ? `\nСодержимое ${missingData} вложений отсутствует в старом файле: будут восстановлены только их метаданные.`
-      : '';
-    if (
-      !window.confirm(`Импорт заменит текущую базу содержимым файла. Продолжить?${legacyWarning}`)
-    ) {
-      return false;
-    }
+  const settings = parseSettings(raw.settings);
+  return {
+    version: 1,
+    exportedAt: typeof raw.exportedAt === 'number' ? raw.exportedAt : 0,
+    boards: raw.boards,
+    cards: raw.cards,
+    edges: raw.edges,
+    notes: raw.notes,
+    tasks: raw.tasks,
+    attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    drawings: Array.isArray(raw.drawings) ? raw.drawings : [],
+    settings,
+  };
+}
 
+/**
+ * Заменяет содержимое базы данными из файла. При сбое база не меняется,
+ * а уже записанные вложения удаляются.
+ */
+export async function applyDump(dump: Dump): Promise<ApplyResult> {
+  let restored: RestoredAttachments | null = null;
+  try {
     restored = await restoreAttachments(dump.attachments);
     const notes = rewriteNoteAttachmentSources(dump.notes, restored.sources);
     await db.transaction(
@@ -267,7 +260,7 @@ export async function importAll(): Promise<boolean> {
         await db.attachments.bulkAdd(restored!.attachments);
         await db.tags.bulkAdd(dump.tags);
         await db.drawings.bulkAdd(dump.drawings);
-        if (settings) await db.kv.put({ key: 'app', value: settings });
+        if (dump.settings) await db.kv.put({ key: 'app', value: dump.settings });
       },
     );
   } catch (error) {
@@ -282,20 +275,18 @@ export async function importAll(): Promise<boolean> {
         cleanupWarning = ` Не удалось очистить новые файлы: ${errorMessage(cleanupError)}.`;
       }
     }
-    console.error('Не удалось импортировать базу', error);
-    window.alert(`Импорт отменён, база не изменена: ${errorMessage(error)}.${cleanupWarning}`);
-    return false;
+    throw new Error(`${errorMessage(error)}.${cleanupWarning}`);
   }
 
   const warnings: string[] = [];
   if (restored.missingData) {
     warnings.push(
-      `Содержимое ${restored.missingData} вложений отсутствовало в старом файле; восстановлены только метаданные.`,
+      `Содержимое ${restored.missingData} вложений отсутствовало в файле; восстановлены только метаданные.`,
     );
   }
-  if (settings && isTauri()) {
+  if (dump.settings && isTauri()) {
     try {
-      await writeTauriSettings(settings);
+      await writeTauriSettings(dump.settings);
     } catch (error) {
       console.error('Не удалось восстановить настройки Tauri', error);
       warnings.push(
@@ -303,12 +294,59 @@ export async function importAll(): Promise<boolean> {
       );
     }
   }
+  return { missingData: restored.missingData, warnings };
+}
 
-  window.alert(
-    warnings.length
-      ? `Импорт завершён с предупреждениями:\n${warnings.join('\n')}\nПриложение перезагрузится.`
-      : 'Импорт завершён. Приложение перезагрузится.',
-  );
-  window.location.reload();
-  return true;
+export async function importAll(): Promise<boolean> {
+  try {
+    const text = await openJsonFile();
+    if (!text) return false;
+    const dump = parseDump(text);
+    const missingData = dump.attachments.filter(
+      (attachment) => typeof attachment.dataUrl !== 'string' || !attachment.dataUrl,
+    ).length;
+    const legacyWarning = missingData
+      ? `\nСодержимое ${missingData} вложений отсутствует в старом файле: будут восстановлены только их метаданные.`
+      : '';
+    if (
+      !window.confirm(`Импорт заменит текущую базу содержимым файла. Продолжить?${legacyWarning}`)
+    ) {
+      return false;
+    }
+
+    const { warnings } = await applyDump(dump);
+    window.alert(
+      warnings.length
+        ? `Импорт завершён с предупреждениями:\n${warnings.join('\n')}\nПриложение перезагрузится.`
+        : 'Импорт завершён. Приложение перезагрузится.',
+    );
+    window.location.reload();
+    return true;
+  } catch (error) {
+    console.error('Не удалось импортировать базу', error);
+    window.alert(`Импорт отменён, база не изменена: ${errorMessage(error)}`);
+    return false;
+  }
+}
+
+/** Восстановление из автоматической копии — тот же путь, что и обычный импорт. */
+export async function restoreFromDumpText(text: string, label: string): Promise<boolean> {
+  try {
+    const dump = parseDump(text);
+    if (!window.confirm(`Восстановить базу из копии ${label}? Текущие данные будут заменены.`)) {
+      return false;
+    }
+    const { warnings } = await applyDump(dump);
+    window.alert(
+      warnings.length
+        ? `Копия восстановлена с предупреждениями:\n${warnings.join('\n')}\nПриложение перезагрузится.`
+        : 'Копия восстановлена. Приложение перезагрузится.',
+    );
+    window.location.reload();
+    return true;
+  } catch (error) {
+    console.error('Не удалось восстановить базу из копии', error);
+    window.alert(`Восстановление отменено, база не изменена: ${errorMessage(error)}`);
+    return false;
+  }
 }

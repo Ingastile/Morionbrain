@@ -14,6 +14,7 @@ import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { EMPTY_PNG, isTauri, uid } from './utils';
 import { canvasApi } from './canvasApi';
 import { exportAll, importAll } from './services/storage';
+import { runAutoBackupIfDue, startAutoBackupLoop } from './services/autobackup';
 import { pickFiles } from './services/files';
 import { db } from './db';
 
@@ -38,6 +39,7 @@ import { BottomTabs } from './components/BottomTabs';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { MobileHeader } from './components/MobileHeader';
 import { AboutModal } from './components/AboutModal';
+import { TemplatePicker } from './components/TemplatePicker';
 
 async function getCurrentCanvas() {
   const boardId = useBoardsStore.getState().currentBoardId;
@@ -126,8 +128,13 @@ export default function App() {
         useNotesStore.getState().load(),
         useTasksStore.getState().load(),
       ]);
+      // Копию делаем после загрузки и с небольшой паузой, чтобы не тормозить старт
+      window.setTimeout(() => void runAutoBackupIfDue(), 5000);
     })();
   }, []);
+
+  // Пока приложение открыто — проверяем, не пора ли сделать копию
+  useEffect(() => startAutoBackupLoop(), []);
 
   // Адаптив: mobile при ширине < 768px
   useEffect(() => {
@@ -242,6 +249,7 @@ export default function App() {
       <NoteEditorModal />
       <DrawingModal />
       <AboutModal />
+      <TemplatePicker />
     </div>
   );
 }

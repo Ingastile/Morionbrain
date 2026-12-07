@@ -17,7 +17,6 @@ import { useBoardsStore } from '../stores/boardsStore';
 import { useUiStore, type View } from '../stores/uiStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { Avatar } from './Avatar';
-import { BOARD_COLORS } from '../utils';
 
 const NAV: { view: View; label: string; icon: typeof Inbox }[] = [
   { view: 'inbox', label: 'Inbox', icon: Inbox },
@@ -30,19 +29,14 @@ const NAV: { view: View; label: string; icon: typeof Inbox }[] = [
 ];
 
 export function Sidebar() {
-  const { boards, currentBoardId, setCurrent, createBoard, renameBoard, deleteBoard } =
-    useBoardsStore();
+  const { boards, currentBoardId, setCurrent, renameBoard, deleteBoard } = useBoardsStore();
   const { view, navigate } = useUiStore();
   const userName = useSettingsStore((s) => s.userName);
   const userAvatar = useSettingsStore((s) => s.userAvatar);
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
-  const addBoard = async () => {
-    const name = window.prompt('Название новой доски:', 'Новая доска');
-    if (name) {
-      await createBoard(name, BOARD_COLORS[boards.length % BOARD_COLORS.length]);
-      navigate('board');
-    }
+  const addBoard = () => {
+    useUiStore.getState().setNewBoardOpen(true);
   };
 
   return (
@@ -139,7 +133,7 @@ export function Sidebar() {
           type="button"
           className="btn w-full justify-start text-dim"
           title="Создать доску"
-          onClick={() => void addBoard()}
+          onClick={addBoard}
         >
           <Plus size={15} /> Новая доска
         </button>
