@@ -1,6 +1,7 @@
 // Общая точка входа (desktop + mobile).
 // Меню приложения (Файл / Правка / Вид / Помощь): никаких горячих клавиш,
 // только кликабельные пункты.
+#[cfg(desktop)]
 use tauri::Emitter;
 
 #[cfg(desktop)]
@@ -13,13 +14,15 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        // События меню уходят во фронтенд как `menu-event` с payload = id пункта
-        .on_menu_event(|app, event| {
-            let _ = app.emit("menu-event", event.id().as_ref());
-        })
         .setup(|app| {
             #[cfg(desktop)]
             {
+                // События меню уходят во фронтенд как `menu-event` с payload = id пункта.
+                // API меню есть только на десктопе, поэтому регистрация живёт здесь.
+                app.on_menu_event(|app, event| {
+                    let _ = app.emit("menu-event", event.id().as_ref());
+                });
+
                 let export_i =
                     MenuItemBuilder::with_id("export", "Экспорт базы (JSON)…").build(app)?;
                 let import_i =
