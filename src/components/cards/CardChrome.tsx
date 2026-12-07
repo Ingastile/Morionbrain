@@ -13,6 +13,7 @@ export function CardChrome({
   className = '',
   minW = 180,
   minH = 90,
+  overflowVisible = false,
 }: {
   card: CardNode;
   selected: boolean;
@@ -21,12 +22,14 @@ export function CardChrome({
   className?: string;
   minW?: number;
   minH?: number;
+  /** Нужно панелям, которые рисуются за пределами карточки (панель форматирования) */
+  overflowVisible?: boolean;
 }) {
   const updateCard = useCanvasStore((s) => s.updateCard);
   const deleteCards = useCanvasStore((s) => s.deleteCards);
   return (
     <div
-      className={`relative w-full h-full rounded-2xl shadow-card overflow-hidden flex flex-col ${className}`}
+      className={`relative w-full h-full rounded-2xl shadow-card ${overflowVisible ? 'overflow-visible' : 'overflow-hidden'} flex flex-col ${card.type === 'note' && card.color ? 'card-tinted' : ''} ${className}`}
       style={{
         background: 'var(--panel)',
         border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
@@ -38,7 +41,11 @@ export function CardChrome({
         minWidth={minW}
         minHeight={minH}
         onResizeEnd={(_e, params) => {
-          void updateCard(card.id, { width: params.width, height: params.height, x: params.x, y: params.y }, false);
+          void updateCard(
+            card.id,
+            { width: params.width, height: params.height, x: params.x, y: params.y },
+            false,
+          );
         }}
       />
       {/* Невидимые точки подключения связей */}

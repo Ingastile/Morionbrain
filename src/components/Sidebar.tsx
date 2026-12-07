@@ -7,6 +7,7 @@ import {
   Paperclip,
   Tags,
   Search,
+  UserRound,
   Settings as SettingsIcon,
   Plus,
   MoreHorizontal,
@@ -25,6 +26,7 @@ const NAV: { view: View; label: string; icon: typeof Inbox }[] = [
   { view: 'files', label: 'Файлы', icon: Paperclip },
   { view: 'tags', label: 'Теги', icon: Tags },
   { view: 'search', label: 'Поиск', icon: Search },
+  { view: 'profile', label: 'Профиль', icon: UserRound },
 ];
 
 export function Sidebar() {

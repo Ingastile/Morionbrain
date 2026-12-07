@@ -10,6 +10,7 @@ import { useCanvasStore } from './stores/canvasStore';
 import { useTheme } from './hooks/useTheme';
 import { useNotify } from './hooks/useNotify';
 import { useSwipeBack } from './hooks/useSwipeBack';
+import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { EMPTY_PNG, isTauri, uid } from './utils';
 import { canvasApi } from './canvasApi';
 import { exportAll, importAll } from './services/storage';
@@ -27,6 +28,7 @@ import { TaskList } from './components/TaskList';
 import { CalendarView } from './components/CalendarView';
 import { SearchPage } from './components/SearchPage';
 import { SettingsPage } from './components/SettingsPage';
+import { ProfilePage } from './components/ProfilePage';
 import { InboxPage } from './components/InboxPage';
 import { FilesPage } from './components/FilesPage';
 import { TagsPage } from './components/TagsPage';
@@ -49,13 +51,14 @@ async function createNoteCard() {
   const canvas = await getCurrentCanvas();
   if (!canvas) return;
   const note = await useNotesStore.getState().create();
-  await canvas.addCard('note', canvasApi.center(canvas.cards), {
+  const card = await canvas.addCard('note', canvasApi.center(canvas.cards), {
     noteId: note.id,
     color: '#fef3c7',
   });
   const ui = useUiStore.getState();
   ui.navigate('board');
-  ui.openNote(note.id);
+  // Сразу пишем на карточке, без модального окна
+  ui.startCardEdit(card.id);
 }
 
 async function createTaskCard() {
@@ -105,6 +108,7 @@ export default function App() {
   useTheme();
   useNotify();
   useSwipeBack(isMobile);
+  useCanvasShortcuts(view === 'board');
 
   // Первичная загрузка данных
   useEffect(() => {
@@ -197,6 +201,7 @@ export default function App() {
       {view === 'files' && <FilesPage />}
       {view === 'tags' && <TagsPage />}
       {view === 'search' && <SearchPage />}
+      {view === 'profile' && <ProfilePage />}
       {view === 'settings' && <SettingsPage />}
       {view === 'more' && <MorePage />}
     </>

@@ -72,8 +72,16 @@ export const useSettingsStore = create<SettingsState>()(
       set((st) => {
         Object.assign(st, patch);
       });
-      const { userName, theme, weekStart, remindMinutes, onboarded } = get();
-      await enqueueSettingsWrite({ userName, theme, weekStart, remindMinutes, onboarded });
+      const { userName, userStatus, userBio, theme, weekStart, remindMinutes, onboarded } = get();
+      await enqueueSettingsWrite({
+        userName,
+        userStatus,
+        userBio,
+        theme,
+        weekStart,
+        remindMinutes,
+        onboarded,
+      });
     },
   })),
 );

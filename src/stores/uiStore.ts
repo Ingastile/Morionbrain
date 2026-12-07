@@ -9,6 +9,7 @@ export type View =
   | 'files'
   | 'tags'
   | 'search'
+  | 'profile'
   | 'settings'
   | 'more';
 
@@ -16,6 +17,8 @@ interface UiState {
   view: View;
   history: View[];
   editingNoteId: string | null;
+  /** id карточки, редактируемой прямо на канвасе (быстрая запись) */
+  editingCardId: string | null;
   drawingCardId: string | null;
   paletteOpen: boolean;
   aboutOpen: boolean;
@@ -27,6 +30,9 @@ interface UiState {
   back(): void;
   openNote(id: string): void;
   closeNote(): void;
+  /** Начать быструю запись прямо на карточке */
+  startCardEdit(cardId: string): void;
+  stopCardEdit(): void;
   openDrawing(cardId: string): void;
   closeDrawing(): void;
   setPaletteOpen(v: boolean): void;
@@ -41,6 +47,7 @@ export const useUiStore = create<UiState>()(
     view: 'board',
     history: [],
     editingNoteId: null,
+    editingCardId: null,
     drawingCardId: null,
     paletteOpen: false,
     aboutOpen: false,
@@ -69,6 +76,19 @@ export const useUiStore = create<UiState>()(
     closeNote() {
       set((st) => {
         st.editingNoteId = null;
+      });
+    },
+    startCardEdit(cardId) {
+      set((st) => {
+        st.drawingCardId = null;
+        st.editingNoteId = null;
+        st.editingCardId = cardId;
+        st.detailsOpen = false;
+      });
+    },
+    stopCardEdit() {
+      set((st) => {
+        st.editingCardId = null;
       });
     },
     openDrawing(cardId) {

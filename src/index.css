@@ -238,3 +238,107 @@ html.dark .react-flow__background {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ===== Быстрая запись прямо на карточке ===== */
+.inline-note-prose {
+  outline: none;
+  min-height: 100%;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.inline-note-prose p {
+  margin: 0 0 0.35em;
+}
+.inline-note-prose p:last-child {
+  margin-bottom: 0;
+}
+.inline-note-prose h1 {
+  font-size: 1.35em;
+  font-weight: 700;
+  margin: 0.15em 0;
+}
+.inline-note-prose h2 {
+  font-size: 1.2em;
+  font-weight: 700;
+  margin: 0.15em 0;
+}
+.inline-note-prose h3 {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin: 0.15em 0;
+}
+.inline-note-prose ul,
+.inline-note-prose ol {
+  padding-left: 1.1em;
+  margin: 0.2em 0;
+}
+.inline-note-prose blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 0.6em;
+  color: var(--text-dim);
+  margin: 0.3em 0;
+}
+.inline-note-prose code {
+  background: var(--bg-soft);
+  border-radius: 4px;
+  padding: 0 0.25em;
+  font-size: 0.92em;
+}
+.inline-note-prose pre {
+  background: var(--bg-soft);
+  border-radius: 8px;
+  padding: 0.5em;
+  overflow-x: auto;
+}
+.inline-note-prose .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--text-dim);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* ===== Мобильная подгонка: крупнее касания, компактнее панели ===== */
+@media (max-width: 767px) {
+  /* Иконки крупнее — их и так немного, но мимо пальцем не должно промахиваться */
+  .btn {
+    min-height: 40px;
+    padding-left: 0.62rem;
+    padding-right: 0.62rem;
+  }
+  .btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .card-panel {
+    border-radius: 16px;
+  }
+  /* Кнопки в панели форматирования — под палец */
+  .inline-format-bar .btn {
+    min-height: 36px;
+    min-width: 36px;
+    justify-content: center;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+  /* Текст записи на телефоне чуть крупнее */
+  .inline-note-prose {
+    font-size: 14px;
+  }
+}
+
+/* Тёмный текст на пастельных карточках (иначе в тёмной теме светлое на светлом) */
+.card-tinted {
+  --text: #1f2937;
+  --text-dim: rgba(31, 41, 55, 0.62);
+}
+/* Панели, которые лежат поверх тонированной карточки, возвращают обычные токены */
+.card-untinted {
+  --text: #e7e9ec;
+  --text-dim: #9aa1ad;
+}
+html:not(.dark) .card-untinted {
+  --text: #1c1e21;
+  --text-dim: #6b7280;
+}

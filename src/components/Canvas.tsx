@@ -2,13 +2,22 @@
 // ВАЖНО: никаких горячих клавиш — deleteKeyCode и прочие отключены явно.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ReactFlow, Background, BackgroundVariant, MiniMap, MarkerType,
-  type NodeChange, type EdgeChange, type Connection, type Node, type Edge,
+  ReactFlow,
+  Background,
+  BackgroundVariant,
+  MiniMap,
+  MarkerType,
+  type NodeChange,
+  type EdgeChange,
+  type Connection,
+  type Node,
+  type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Minus, Plus, Maximize, Link2 } from 'lucide-react';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useBoardsStore } from '../stores/boardsStore';
+import { useNotesStore } from '../stores/notesStore';
 import { useUiStore } from '../stores/uiStore';
 import { canvasApi } from '../canvasApi';
 import type { CardNode } from '../types';
@@ -34,7 +43,8 @@ const edgeTypes = { labeled: LabeledEdge };
 export function Canvas() {
   const currentBoardId = useBoardsStore((s) => s.currentBoardId);
   const canvas = useCanvasStore();
-  const openNote = useUiStore((s) => s.openNote);
+  const startCardEdit = useUiStore((s) => s.startCardEdit);
+  const stopCardEdit = useUiStore((s) => s.stopCardEdit);
   const openDrawing = useUiStore((s) => s.openDrawing);
   const setDetailsOpen = useUiStore((s) => s.setDetailsOpen);
   const [menu, setMenu] = useState<CtxMenuState | null>(null);
@@ -92,7 +102,8 @@ export function Canvas() {
   }, []);
 
   const onConnect = useCallback((conn: Connection) => {
-    if (conn.source && conn.target) void useCanvasStore.getState().addEdgeCard(conn.source, conn.target);
+    if (conn.source && conn.target)
+      void useCanvasStore.getState().addEdgeCard(conn.source, conn.target);
   }, []);
 
   const onNodeClick = useCallback(
@@ -112,10 +123,44 @@ export function Canvas() {
   const onNodeDoubleClick = useCallback(
     (_e: React.MouseEvent, node: Node) => {
       const card = (node.data as { card: CardNode }).card;
-      if (card.type === 'note' && card.noteId) openNote(card.noteId);
+      // Заметка — сразу писать прямо на карточке, без модалки
+      if (card.type === 'note') startCardEdit(card.id);
       if (card.type === 'drawing') openDrawing(card.id);
     },
-    [openNote, openDrawing],
+    [startCardEdit, openDrawing],
+  );
+
+  /** Двойной клик по пустому месту — новая заметка сразу в режиме печати. */
+  const createNoteAt = useCallback(
+    async (pos: { x: number; y: number }) => {
+      const note = await useNotesStore.getState().create();
+      const st = useCanvasStore.getState();
+      const card = await st.addCard(
+        'note',
+        { x: pos.x - 12, y: pos.y - 12 },
+        { noteId: note.id, color: '#fef3c7' },
+      );
+      st.selectOne(card.id);
+      setDetailsOpen(false);
+      useUiStore.getState().startCardEdit(card.id);
+    },
+    [setDetailsOpen],
+  );
+
+  const onPaneDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      const el = e.target as HTMLElement;
+      // Игнорируем клики по карточкам, мини-карте, кнопкам и полям ввода
+      if (
+        el.closest(
+          '.react-flow__node, .react-flow__minimap, .react-flow__controls, .react-flow__attribution, button, input, textarea, [contenteditable="true"]',
+        )
+      )
+        return;
+      const pos = canvasApi.fromScreen(e.clientX, e.clientY);
+      void createNoteAt(pos);
+    },
+    [createNoteAt],
   );
 
   const onPaneContextMenu = useCallback((e: MouseEvent | React.MouseEvent) => {
@@ -134,7 +179,7 @@ export function Canvas() {
   }, []);
 
   return (
-    <div className="w-full h-full relative">
+    <div className="w-full h-full relative" onDoubleClick={onPaneDoubleClick}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -156,6 +201,7 @@ export function Canvas() {
           useCanvasStore.getState().clearSelection();
           useCanvasStore.getState().cancelLink();
           setDetailsOpen(false);
+          stopCardEdit();
         }}
         onPaneContextMenu={onPaneContextMenu}
         onNodeContextMenu={onNodeContextMenu}
@@ -172,6 +218,7 @@ export function Canvas() {
         panOnDrag={!canvas.selectMode}
         selectionOnDrag={canvas.selectMode}
         snapToGrid
+        zoomOnDoubleClick={false}
         snapGrid={[16, 16]}
         fitView
         minZoom={0.1}
@@ -185,19 +232,37 @@ export function Canvas() {
           zoomable
           className="!w-36 !h-24"
           maskColor="rgba(0,0,0,0.12)"
-          nodeColor={(n) => ((n.data as { card?: CardNode })?.card?.color ?? '#a5b4fc')}
+          nodeColor={(n) => (n.data as { card?: CardNode })?.card?.color ?? '#a5b4fc'}
         />
       </ReactFlow>
 
       {/* Зум-панель в углу — только кнопки */}
       <div className="absolute bottom-3 left-3 flex flex-col gap-1 card-panel p-1 z-10">
-        <button type="button" className="btn !p-2 justify-center" title="Приблизить" aria-label="Приблизить" onClick={() => canvasApi.zoomIn()}>
+        <button
+          type="button"
+          className="btn !p-2 justify-center"
+          title="Приблизить"
+          aria-label="Приблизить"
+          onClick={() => canvasApi.zoomIn()}
+        >
           <Plus size={15} />
         </button>
-        <button type="button" className="btn !p-2 justify-center" title="Отдалить" aria-label="Отдалить" onClick={() => canvasApi.zoomOut()}>
+        <button
+          type="button"
+          className="btn !p-2 justify-center"
+          title="Отдалить"
+          aria-label="Отдалить"
+          onClick={() => canvasApi.zoomOut()}
+        >
           <Minus size={15} />
         </button>
-        <button type="button" className="btn !p-2 justify-center" title="Уместить на экране" aria-label="Уместить на экране" onClick={() => canvasApi.fit()}>
+        <button
+          type="button"
+          className="btn !p-2 justify-center"
+          title="Уместить на экране"
+          aria-label="Уместить на экране"
+          onClick={() => canvasApi.fit()}
+        >
           <Maximize size={15} />
         </button>
       </div>
@@ -209,7 +274,12 @@ export function Canvas() {
           {canvas.linkSource
             ? 'Теперь кликните вторую карточку, чтобы создать связь'
             : 'Кликните первую карточку'}
-          <button type="button" className="btn btn-active !text-xs" title="Выйти из режима связывания" onClick={() => canvas.cancelLink()}>
+          <button
+            type="button"
+            className="btn btn-active !text-xs"
+            title="Выйти из режима связывания"
+            onClick={() => canvas.cancelLink()}
+          >
             Отмена
           </button>
         </div>

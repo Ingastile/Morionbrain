@@ -103,6 +103,10 @@ export interface Drawing {
 
 export interface Settings {
   userName: string;
+  /** Статус как в соцсетях — одна строка, без ограничения длины */
+  userStatus: string;
+  /** Описание/био профиля — свободный текст, без ограничения длины */
+  userBio: string;
   theme: 'light' | 'dark' | 'system';
   weekStart: 0 | 1; // 0 = воскресенье, 1 = понедельник
   remindMinutes: number; // за сколько минут напоминать о дедлайне
@@ -111,8 +115,18 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   userName: 'Пользователь',
+  userStatus: '',
+  userBio: '',
   theme: 'system',
   weekStart: 1,
   remindMinutes: 15,
   onboarded: false,
 };
+
+/** Запись в личной ленте профиля. Длина не ограничена. */
+export interface Post {
+  id: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}

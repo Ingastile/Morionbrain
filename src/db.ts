@@ -7,6 +7,7 @@ import type {
   CardNode,
   Drawing,
   Note,
+  Post,
   Tag,
   Task,
 } from './types';
@@ -26,6 +27,7 @@ export class BrainDB extends Dexie {
   attachments!: Table<Attachment, string>;
   tags!: Table<Tag, string>;
   drawings!: Table<Drawing, string>;
+  posts!: Table<Post, string>;
   kv!: Table<KVRow, string>;
 
   constructor() {
@@ -45,6 +47,10 @@ export class BrainDB extends Dexie {
     // Версия 2 — индексы связей карточек с заметками и задачами
     this.version(2).stores({
       cards: 'id, boardId, type, noteId, taskId',
+    });
+    // Версия 3 — личная лента профиля
+    this.version(3).stores({
+      posts: 'id, createdAt',
     });
   }
 }

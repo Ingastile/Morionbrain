@@ -58,6 +58,9 @@ function parseSettings(value: unknown): Settings | undefined {
   }
   return {
     userName: settings.userName,
+    // Новые поля могут отсутствовать в старом файле бэкапа
+    userStatus: typeof settings.userStatus === 'string' ? settings.userStatus : '',
+    userBio: typeof settings.userBio === 'string' ? settings.userBio : '',
     theme: settings.theme as Settings['theme'],
     weekStart: settings.weekStart,
     remindMinutes: settings.remindMinutes,

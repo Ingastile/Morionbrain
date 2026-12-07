@@ -15,13 +15,20 @@ export function BottomTabs() {
   return (
     <nav className="shrink-0 border-t border-app bg-panel grid grid-cols-5 safe-bottom">
       {TABS.map(({ view: v, label, icon: Icon }) => {
-        const active = v === 'more' ? ['more', 'settings', 'files', 'tags', 'search'].includes(view) : view === v;
+        const active =
+          v === 'more'
+            ? ['more', 'settings', 'files', 'tags', 'search', 'profile'].includes(view)
+            : view === v;
         const target: View = v;
         return (
-          <button key={v} type="button" title={label}
-            className={`flex flex-col items-center gap-0.5 py-2 text-[10px] ${active ? 'text-accent' : 'text-dim'}`}
-            onClick={() => navigate(target)}>
-            <Icon size={19} />
+          <button
+            key={v}
+            type="button"
+            title={label}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[52px] text-[10px] ${active ? 'text-accent' : 'text-dim'}`}
+            onClick={() => navigate(target)}
+          >
+            <Icon size={21} />
             {label}
           </button>
         );
