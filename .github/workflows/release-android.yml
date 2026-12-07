@@ -61,13 +61,67 @@ jobs:
       - name: Build APK
         run: npx tauri android build --apk
 
+      # Подпись готового APK через apksigner из build-tools: не нужно патчить
+      # сгенерированный build.gradle.kts (он создаётся заново на каждом раннере).
+      # Если секрета ANDROID_KEYSTORE_BASE64 нет — шаг не падает, APK остаётся unsigned.
+      - name: Sign APK (если задан keystore)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/apk
+          OUT="out/apk/second-brain_${GITHUB_REF_NAME}_universal.apk"
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*universal*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            echo "::error::APK не найден после сборки"
+            exit 1
+          fi
+          echo "собранный APK: $APK"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
+          echo "build-tools: ${BT:-не найдены}"
+
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 не задан — APK остаётся unsigned"
+            cp "$APK" "$OUT"
+            exit 0
+          fi
+
+          if [ -z "$BT" ] || [ ! -x "$BT/apksigner" ]; then
+            echo "::error::apksigner не найден в \$ANDROID_HOME/build-tools"
+            exit 1
+          fi
+
+          KS="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          chmod 600 "$KS"
+
+          "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign \
+            --ks "$KS" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$STORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "$OUT" \
+            "$RUNNER_TEMP/aligned.apk"
+
+          "$BT/apksigner" verify --print-certs "$OUT"
+          rm -f "$KS"
+          echo "подписано: $OUT"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: out/apk/*.apk
 
       - name: Attach to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          files: out/apk/*.apk
