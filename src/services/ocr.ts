@@ -5,7 +5,7 @@
 // Один воркер на всё приложение: запуск тяжёлый (ядро ~7 МБ + модели),
 // поэтому держим его живым, а задачи выполняем по одной.
 import type { Attachment } from '../types';
-import { isTauri } from '../utils';
+import { dataUrlToBlob, isTauri } from '../utils';
 import { normalizeOcrText } from './ocrText';
 
 /** Русский и английский — остальное в MVP не нужно. */
@@ -91,34 +91,16 @@ export async function disposeOcrWorker(): Promise<void> {
   }
 }
 
-/**
- * Разбирает dataURL в Blob сами, без fetch: под CSP Tauri запрос к `data:`
- * из connect-src запрещён, а декодирование base64 никого не спрашивает.
- */
-function dataUrlToBlob(dataUrl: string): Blob | null {
-  const comma = dataUrl.indexOf(',');
-  if (comma < 0) return null;
-  const meta = dataUrl.slice(0, comma);
-  const payload = dataUrl.slice(comma + 1);
-  const mime = /data:([^;,]+)/.exec(meta)?.[1] ?? 'application/octet-stream';
-  try {
-    if (!/;base64/i.test(meta)) {
-      return new Blob([decodeURIComponent(payload)], { type: mime });
-    }
-    const binary = atob(payload);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    return new Blob([bytes], { type: mime });
-  } catch {
-    return null;
-  }
-}
-
 /** Достаёт байты картинки вложения: dataURL в браузере, файл в Tauri. */
 export async function attachmentBlob(att: Attachment): Promise<Blob> {
+  // dataURL разбираем сами, без fetch: под CSP Tauri запрос к `data:`
+  // из connect-src запрещён, а декодирование base64 никого не спрашивает.
   if (att.dataUrl) {
-    const blob = dataUrlToBlob(att.dataUrl);
-    if (blob) return blob;
+    try {
+      return dataUrlToBlob(att.dataUrl);
+    } catch {
+      // битый dataURL — попробуем файл рядом
+    }
   }
   if (att.path && isTauri()) {
     const { readFile } = await import('@tauri-apps/plugin-fs');

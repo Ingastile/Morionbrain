@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import type { Attachment } from '../types';
 import { attachmentSrc } from '../services/files';
 
-/** Возвращает вложение и src для <img>. */
+/**
+ * Возвращает вложение и src для <img>.
+ * Живой запрос: когда распознавание дописывает статус и текст, карточка
+ * обновляется сама, без перезагрузки.
+ */
 export function useAttachment(attachmentId?: string): { att: Attachment | null; src: string } {
-  const [att, setAtt] = useState<Attachment | null>(null);
+  const att = useLiveQuery(
+    async () => (attachmentId ? ((await db.attachments.get(attachmentId)) ?? null) : null),
+    [attachmentId],
+    null,
+  );
   const [src, setSrc] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    if (!attachmentId) {
-      setAtt(null);
+    if (!att) {
       setSrc('');
       return;
     }
-    void db.attachments.get(attachmentId).then(async (a) => {
-      if (cancelled || !a) return;
-      setAtt(a);
-      setSrc(await attachmentSrc(a));
+    void attachmentSrc(att).then((s) => {
+      if (!cancelled) setSrc(s);
     });
     return () => {
       cancelled = true;
     };
-  }, [attachmentId]);
+  }, [att]);
 
-  return { att, src };
+  return { att: att ?? null, src };
 }

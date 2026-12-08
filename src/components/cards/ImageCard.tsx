@@ -10,6 +10,9 @@ export function ImageCard({ data, selected }: NodeProps) {
   const card = (data as { card: CardNode }).card;
   const { att, src } = useAttachment(card.attachmentId);
   const progress = useOcrProgress();
+  // Проценты показываем только когда распознавание действительно пошло
+  const ocrPercent =
+    progress && progress.progress >= 0.01 ? `${Math.round(progress.progress * 100)}%` : '';
   return (
     <CardChrome card={card} selected={selected} minW={120} minH={90}>
       {src ? (
@@ -36,7 +39,8 @@ export function ImageCard({ data, selected }: NodeProps) {
           className="absolute bottom-6 right-1 px-1.5 py-0.5 rounded-full text-[9px] bg-black/55 text-white flex items-center gap-1"
           title={ocrStatusLabel(progress?.status ?? '')}
         >
-          <ScanText size={10} /> {Math.round((progress?.progress ?? 0) * 100)}%
+          <ScanText size={10} />
+          {ocrPercent && <span>{ocrPercent}</span>}
         </div>
       )}
       {att?.ocrStatus === 'done' && att.ocrText && (
