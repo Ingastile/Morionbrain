@@ -145,7 +145,7 @@ function OcrBlock({ attachmentId }: { attachmentId: string }) {
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">
-        {(status === undefined || status === 'failed') && (
+        {(status === undefined || status === 'failed' || (status === 'done' && !text)) && (
           <button
             type="button"
             className="btn !text-[11px] btn-active"
@@ -162,10 +162,15 @@ function OcrBlock({ attachmentId }: { attachmentId: string }) {
               className="btn !text-[11px]"
               title="Скопировать текст"
               onClick={() => {
-                void navigator.clipboard?.writeText(text).then(() => {
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 1500);
-                });
+                void (async () => {
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1500);
+                  } catch {
+                    // Буфер обмена может быть недоступен — молча оставляем как есть
+                  }
+                })();
               }}
             >
               <Copy size={12} /> {copied ? 'Скопировано' : 'Копировать'}
