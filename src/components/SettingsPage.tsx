@@ -15,6 +15,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { pumpOcr, queueAllImages } from '../services/ocrQueue';
+import { isOcrCandidate } from '../services/ocrText';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { exportAll, exportBoard, importAll } from '../services/storage';
@@ -116,6 +117,15 @@ export function SettingsPage() {
   // Сколько картинок ждёт распознавания — обновляется само
   const ocrQueue = useLiveQuery(
     () => db.attachments.where('ocrStatus').anyOf('pending', 'running').count(),
+    [],
+    0,
+  );
+  // Сколько картинок ещё ни разу не распознавали
+  const ocrUnprocessed = useLiveQuery(
+    async () => {
+      const all = await db.attachments.toArray();
+      return all.filter((a) => isOcrCandidate(a) && !a.ocrStatus).length;
+    },
     [],
     0,
   );
@@ -257,6 +267,7 @@ export function SettingsPage() {
                   </button>
                   <span className="text-[11px] text-dim">
                     {ocrQueue > 0 ? `В очереди: ${ocrQueue}` : 'Очередь пуста'}
+                    {ocrUnprocessed > 0 && ` · не распознано: ${ocrUnprocessed}`}
                     {ocrQueued !== null && ocrQueued > 0 && ` · добавлено: ${ocrQueued}`}
                   </span>
                 </div>

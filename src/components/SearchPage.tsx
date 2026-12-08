@@ -12,6 +12,7 @@ import {
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { buildSearchIndex, runSearch, type SearchItem } from '../services/search';
+import { highlightParts, snippetAround } from '../services/snippet';
 import { useNotesStore } from '../stores/notesStore';
 import { useTasksStore } from '../stores/tasksStore';
 import { useBoardsStore } from '../stores/boardsStore';
@@ -119,7 +120,20 @@ export function SearchPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium truncate">{r.title}</span>
-                  {r.text && <span className="block text-xs text-dim truncate">{r.text}</span>}
+                  {r.text && (
+                    <span className="block text-xs text-dim truncate">
+                      {highlightParts(snippetAround(r.text, searchQuery), searchQuery).map(
+                        (part, i) =>
+                          part.hit ? (
+                            <mark key={i} className="bg-accent-soft text-accent rounded px-0.5">
+                              {part.text}
+                            </mark>
+                          ) : (
+                            <span key={i}>{part.text}</span>
+                          ),
+                      )}
+                    </span>
+                  )}
                   {r.tags.length > 0 && (
                     <span className="block text-[10px] text-accent truncate">
                       {r.tags.map((t) => `#${t}`).join(' ')}
