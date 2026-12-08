@@ -18,6 +18,10 @@ export const canvasApi = {
   zoomOut() {
     inst?.zoomOut({ duration: 200 });
   },
+  /** Поставить конкретный масштаб (0.5 = 50 %). */
+  zoomTo(zoom: number) {
+    inst?.zoomTo(zoom, { duration: 200 });
+  },
   center(cards: CardNode[] = []): { x: number; y: number } {
     if (!inst) return { x: 0, y: 0 };
     const rect = document.querySelector('.react-flow')?.getBoundingClientRect();
@@ -30,9 +34,19 @@ export const canvasApi = {
         for (let dy = -ring; dy <= ring; dy += 1) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
           const screen = { x: screenCenter.x + dx * 48, y: screenCenter.y + dy * 48 };
-          if (rect && (screen.x < rect.left + 24 || screen.x > rect.right - 24 || screen.y < rect.top + 24 || screen.y > rect.bottom - 24)) continue;
+          if (
+            rect &&
+            (screen.x < rect.left + 24 ||
+              screen.x > rect.right - 24 ||
+              screen.y < rect.top + 24 ||
+              screen.y > rect.bottom - 24)
+          )
+            continue;
           const point = inst.screenToFlowPosition(screen);
-          const occupied = cards.some((c) => point.x > c.x && point.x < c.x + c.width && point.y > c.y && point.y < c.y + c.height);
+          const occupied = cards.some(
+            (c) =>
+              point.x > c.x && point.x < c.x + c.width && point.y > c.y && point.y < c.y + c.height,
+          );
           if (!occupied) return point;
         }
       }

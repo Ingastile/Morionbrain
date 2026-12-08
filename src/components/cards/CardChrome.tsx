@@ -26,14 +26,22 @@ export function CardChrome({
 }) {
   const updateCard = useCanvasStore((s) => s.updateCard);
   return (
-    <div
-      className={`relative w-full h-full rounded-2xl shadow-card ${overflowVisible ? 'overflow-visible' : 'overflow-hidden'} flex flex-col ${card.type === 'note' && card.color ? 'card-tinted' : ''} ${className}`}
-      style={{
-        background: 'var(--panel)',
-        border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
-        ...style,
-      }}
-    >
+    // Внешний слой не обрезает содержимое: иначе ручки изменения размера,
+    // стоящие на границе, срезались бы и за них нельзя было взяться.
+    <div className="relative w-full h-full">
+      <div
+        className={`absolute inset-0 rounded-2xl shadow-card ${overflowVisible ? 'overflow-visible' : 'overflow-hidden'} flex flex-col ${card.type === 'note' && card.color ? 'card-tinted' : ''} ${className}`}
+        style={{
+          background: 'var(--panel)',
+          border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
+          ...style,
+        }}
+      >
+        {/* Невидимые точки подключения связей */}
+        <Handle type="target" position={Position.Top} className="!opacity-0 !w-2 !h-2" />
+        <Handle type="source" position={Position.Bottom} className="!opacity-0 !w-2 !h-2" />
+        {children}
+      </div>
       <NodeResizer
         isVisible={selected}
         minWidth={minW}
@@ -46,10 +54,6 @@ export function CardChrome({
           );
         }}
       />
-      {/* Невидимые точки подключения связей */}
-      <Handle type="target" position={Position.Top} className="!opacity-0 !w-2 !h-2" />
-      <Handle type="source" position={Position.Bottom} className="!opacity-0 !w-2 !h-2" />
-      {children}
     </div>
   );
 }

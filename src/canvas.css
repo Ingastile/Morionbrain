@@ -1,0 +1,49 @@
+/* ===== Канвас: ручки изменения размера карточек =====
+   Стандартные 8 px слишком мелкие: и мышью мимо, и пальцем не попасть.
+   Квадратик делаем заметным, а зону попадания — больше самого квадратика
+   (::after), чтобы тянуть можно было не целясь. */
+
+/* Контент карточки местами лежит с z-index (меню «Сделать», панели) — ручки
+   должны быть выше него, иначе за угол не взяться. */
+.react-flow__resize-control {
+  z-index: 20;
+  /* Без этого браузер на телефоне считает движение пальца прокруткой
+     и отбирает жест у ручки — тянуть размер становится невозможно. */
+  touch-action: none;
+}
+
+.react-flow__resize-control.handle {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Зона попадания больше квадратика: 12 px видно, 26 px ловят курсор */
+.react-flow__resize-control.handle::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+
+.react-flow__resize-control.line {
+  border-color: var(--accent);
+  opacity: 0.55;
+}
+
+/* Сенсорные экраны: палец грубее курсора — и квадрат, и зона попадания больше */
+@media (pointer: coarse) {
+  .react-flow__resize-control.handle {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border-width: 3px;
+  }
+
+  /* Видимый квадрат 20 px, зона попадания пальцем — 44 px */
+  .react-flow__resize-control.handle::after {
+    inset: -12px;
+  }
+}

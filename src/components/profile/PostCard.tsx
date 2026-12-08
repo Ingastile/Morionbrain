@@ -10,6 +10,7 @@ import { galleryPlan } from './gallery';
 import { usePostsStore } from '../../stores/postsStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { postClockLabel } from '../../utils';
+import { highlightParts } from '../../services/snippet';
 import type { Post } from '../../types';
 
 /** Сетка картинок: одна — во всю ширину, остальные — по раскладке из galleryPlan. */
@@ -59,7 +60,7 @@ function MediaGrid({ images, onOpen }: { images: string[]; onOpen: (i: number) =
 /** Длинные записи на стене сворачиваем: стена должна оставаться стеной, а не простынёй. */
 const LONG_TEXT = 700;
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({ post, highlight = '' }: { post: Post; highlight?: string }) {
   const userName = useSettingsStore((s) => s.userName);
   const userAvatar = useSettingsStore((s) => s.userAvatar);
   const update = usePostsStore((s) => s.update);
@@ -163,7 +164,17 @@ export function PostCard({ post }: { post: Post }) {
                   long && !expanded ? 'line-clamp-6' : ''
                 }`}
               >
-                {post.text}
+                {highlight.trim()
+                  ? highlightParts(post.text, highlight).map((part, i) =>
+                      part.hit ? (
+                        <mark key={i} className="rounded bg-accent-soft px-0.5 text-accent">
+                          {part.text}
+                        </mark>
+                      ) : (
+                        <span key={i}>{part.text}</span>
+                      ),
+                    )
+                  : post.text}
               </div>
               {long && (
                 <button

@@ -4,12 +4,13 @@
 // Записи и картинки в них масштабируются под ширину стены.
 // Настройки самого приложения живут отдельно — «Настройки приложения».
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, Lock, Pencil, Settings2, X } from 'lucide-react';
+import { Check, ChevronRight, Lock, Pencil, Search, Settings2, X } from 'lucide-react';
 import { Avatar, AvatarPicker } from './Avatar';
 import { AutoTextarea } from './profile/AutoTextarea';
 import { PostCard } from './profile/PostCard';
 import { PostComposer } from './profile/PostComposer';
 import { groupPostsByDay } from './profile/feedGroups';
+import { FEED_PERIODS, filterPosts, filtersActive, type FeedPeriod } from './profile/feedFilter';
 import { BackupsSection } from './BackupsSection';
 import { useSettingsStore } from '../stores/settingsStore';
 import { usePostsStore } from '../stores/postsStore';
@@ -28,6 +29,9 @@ export function ProfilePage() {
   const [status, setStatus] = useState(settings.userStatus);
   const [bio, setBio] = useState(settings.userBio);
   const [avatar, setAvatar] = useState(settings.userAvatar);
+  // Поиск и период по ленте: локальные, ничего не покидает базу
+  const [query, setQuery] = useState('');
+  const [period, setPeriod] = useState<FeedPeriod>('all');
 
   useEffect(() => {
     void loadPosts();
@@ -54,6 +58,13 @@ export function ProfilePage() {
     setBio(settings.userBio);
     setAvatar(settings.userAvatar);
     setEditing(false);
+  };
+
+  const shownPosts = filterPosts(posts, query, period);
+  const filtering = filtersActive(query, period);
+  const resetFilters = () => {
+    setQuery('');
+    setPeriod('all');
   };
 
   const saveProfile = async () => {
@@ -252,13 +263,66 @@ export function ProfilePage() {
 
             {/* ===== Стена записей ===== */}
             <section className="order-3 space-y-3" aria-label="Лента">
-              <div className="flex items-center gap-2 px-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
                 <span className="text-sm font-semibold">Лента</span>
                 <span className="text-[11px] text-dim">
                   {posts.length > 0 &&
                     `${posts.length} ${pluralRu(posts.length, ['запись', 'записи', 'записей'])} · `}
                   <Lock size={10} className="inline align-[-1px]" /> видна только вам
                 </span>
+                {filtering && (
+                  <>
+                    <span className="text-[11px] text-accent">найдено: {shownPosts.length}</span>
+                    <button
+                      type="button"
+                      className="btn !px-2 !py-1 !text-[11px]"
+                      title="Сбросить поиск и период"
+                      onClick={resetFilters}
+                    >
+                      <X size={12} /> Сбросить
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Поиск по записям и период — в одном блоке с лентой */}
+              <div className="space-y-1.5">
+                <div className="input flex items-center gap-2 !py-2">
+                  <Search size={14} className="shrink-0 text-dim" />
+                  <input
+                    className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                    title="Поиск по записям"
+                    placeholder="Найти в ленте: слово из записи"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="btn !p-1"
+                      title="Очистить поиск"
+                      aria-label="Очистить поиск"
+                      onClick={() => setQuery('')}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                  {FEED_PERIODS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      title={`Показать: ${p.label.toLowerCase()}`}
+                      className={`btn whitespace-nowrap !px-2.5 !py-1 !text-[11px] ${
+                        period === p.id ? 'btn-active' : ''
+                      }`}
+                      onClick={() => setPeriod(p.id)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {posts.length === 0 ? (
@@ -268,8 +332,23 @@ export function ProfilePage() {
                     Напишите первую запись — она появится здесь и останется только у вас.
                   </div>
                 </div>
+              ) : shownPosts.length === 0 ? (
+                <div className="card-panel px-4 py-8 text-center">
+                  <div className="text-sm text-dim">Ничего не нашлось</div>
+                  <div className="mt-1 text-[11px] text-dim">
+                    Попробуйте другое слово или более широкий период.
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-active mx-auto mt-3 !text-[11px]"
+                    title="Сбросить поиск и период"
+                    onClick={resetFilters}
+                  >
+                    Сбросить фильтры
+                  </button>
+                </div>
               ) : (
-                groupPostsByDay(posts).map((group, i) => (
+                groupPostsByDay(shownPosts).map((group, i) => (
                   <div key={group.key} className="space-y-3">
                     <div
                       className={`px-1 text-[11px] font-medium uppercase tracking-wide text-dim ${
@@ -279,7 +358,7 @@ export function ProfilePage() {
                       {group.label}
                     </div>
                     {group.posts.map((p) => (
-                      <PostCard key={p.id} post={p} />
+                      <PostCard key={p.id} post={p} highlight={query} />
                     ))}
                   </div>
                 ))

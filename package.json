@@ -1,7 +1,7 @@
 {
   "name": "second-brain",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "Личный второй мозг: майндкарта, заметки, задачи, календарь, рисование, вложения",
   "scripts": {

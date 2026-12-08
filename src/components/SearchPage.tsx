@@ -1,11 +1,13 @@
-// Глобальный поиск по заметкам, задачам, тегам, карточкам и доскам (Fuse.js).
-import { useMemo } from 'react';
+// Глобальный поиск по заметкам, задачам, тегам, карточкам, доскам,
+// тексту с картинок и записям ленты (Fuse.js).
+import { useEffect, useMemo } from 'react';
 import {
   Search,
   StickyNote,
   CheckSquare,
   Map,
   LayoutGrid,
+  MessageSquare,
   ScanText,
   Tag as TagIcon,
 } from 'lucide-react';
@@ -18,6 +20,7 @@ import { useTasksStore } from '../stores/tasksStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useUiStore } from '../stores/uiStore';
+import { usePostsStore } from '../stores/postsStore';
 
 const KIND_META: Record<SearchItem['kind'], { label: string; icon: typeof Search }> = {
   note: { label: 'Заметка', icon: StickyNote },
@@ -26,6 +29,7 @@ const KIND_META: Record<SearchItem['kind'], { label: string; icon: typeof Search
   card: { label: 'Карточка', icon: LayoutGrid },
   tag: { label: 'Тег', icon: TagIcon },
   image: { label: 'Текст с картинки', icon: ScanText },
+  post: { label: 'Запись в ленте', icon: MessageSquare },
 };
 
 export function SearchPage() {
@@ -35,6 +39,13 @@ export function SearchPage() {
   const cards = useCanvasStore((s) => s.cards);
   const { searchQuery, setSearchQuery, navigate, openNote } = useUiStore();
   const setCurrent = useBoardsStore((s) => s.setCurrent);
+  const posts = usePostsStore((s) => s.posts);
+  const loadPosts = usePostsStore((s) => s.load);
+
+  // Записи ленты ищем из общей строки — их надо подгрузить, если профиль ещё не открывали
+  useEffect(() => {
+    if (posts.length === 0) void loadPosts();
+  }, [posts.length, loadPosts]);
 
   const tags = useMemo(() => {
     const set = new Set<string>();
@@ -55,8 +66,9 @@ export function SearchPage() {
         cards,
         tags,
         attachments: attachments.filter((a) => Boolean(a.ocrText)),
+        posts,
       }),
-    [notes, tasks, boards, cards, tags, attachments],
+    [notes, tasks, boards, cards, tags, attachments, posts],
   );
   const results = useMemo(() => runSearch(index, searchQuery), [index, searchQuery]);
 
@@ -69,6 +81,7 @@ export function SearchPage() {
       setCurrent(item.boardId);
       navigate('board');
     } else if (item.kind === 'task') navigate('tasks');
+    else if (item.kind === 'post') navigate('profile');
     else if (item.kind === 'image') {
       // Картинка на доске — открываем доску; картинка из заметки — саму заметку
       if (item.boardId) {

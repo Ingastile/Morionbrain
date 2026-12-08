@@ -1,13 +1,13 @@
 // ===== Глобальный поиск (Fuse.js) =====
 import Fuse from 'fuse.js';
-import type { Attachment, Board, CardNode, Note, Task } from '../types';
+import type { Attachment, Board, CardNode, Note, Post, Task } from '../types';
 import { stripHtml } from '../utils';
 import { ocrSearchText } from './ocrText';
 
 export interface SearchItem {
   id: string;
-  /** image — текст, прочитанный с картинки-вложения */
-  kind: 'note' | 'task' | 'board' | 'card' | 'tag' | 'image';
+  /** image — текст, прочитанный с картинки-вложения; post — запись ленты */
+  kind: 'note' | 'task' | 'board' | 'card' | 'tag' | 'image' | 'post';
   title: string;
   text: string;
   tags: string[];
@@ -25,6 +25,8 @@ export function buildSearchIndex(data: {
   tags: string[];
   /** Вложения: ищем по тексту, прочитанному с картинок */
   attachments?: Attachment[];
+  /** Записи личной ленты профиля */
+  posts?: Post[];
 }): Fuse<SearchItem> {
   const items: SearchItem[] = [];
   for (const n of data.notes) {
@@ -54,6 +56,13 @@ export function buildSearchIndex(data: {
         tags: [],
       });
     }
+  }
+  for (const post of data.posts ?? []) {
+    const text = ocrSearchText(post.text);
+    if (!text) continue;
+    // Заголовком берём первую строку: по ней видно, о чём запись
+    const title = text.length > 70 ? `${text.slice(0, 70).trimEnd()}…` : text;
+    items.push({ id: `post:${post.id}`, kind: 'post', title, text, tags: [] });
   }
   for (const t of data.tags) {
     items.push({ id: `tag:${t}`, kind: 'tag', title: `#${t}`, text: '', tags: [t] });

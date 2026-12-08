@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSearchIndex, runSearch } from './search';
-import type { Attachment, Board, CardNode } from '../types';
+import type { Attachment, Board, CardNode, Post } from '../types';
 
 const board: Board = { id: 'b1', name: 'Работа', color: '#fff', createdAt: 1 };
 
@@ -94,5 +94,47 @@ describe('поиск по тексту с картинок', () => {
     // поэтому смотрим именно на записи о тексте с картинок.
     const results = runSearch(index([attachment({ ocrText: '   ' })]), 'IMG');
     expect(results.filter((r) => r.kind === 'image')).toHaveLength(0);
+  });
+});
+
+describe('поиск по записям ленты', () => {
+  const post: Post = {
+    id: 'p1',
+    text: 'Разобрал входящие, доска «Неделя» снова дышит. Правило простое.',
+    images: [],
+    visibility: 'me',
+    createdAt: 1,
+    updatedAt: 1,
+  };
+
+  function indexWithPosts(posts: Post[]) {
+    return buildSearchIndex({
+      notes: [],
+      tasks: [],
+      boards: [board],
+      cards: [],
+      tags: [],
+      posts,
+    });
+  }
+
+  it('находит запись по слову из текста', () => {
+    const results = runSearch(indexWithPosts([post]), 'входящие');
+    expect(results.some((r) => r.kind === 'post' && r.text.includes('Неделя'))).toBe(true);
+  });
+
+  it('заголовком берёт начало записи, а пустые записи пропускает', () => {
+    const empty: Post = { ...post, id: 'p2', text: '   ' };
+    const results = runSearch(indexWithPosts([post, empty]), 'дышит');
+    const posts = results.filter((r) => r.kind === 'post');
+    expect(posts).toHaveLength(1);
+    expect(posts[0].title.startsWith('Разобрал входящие')).toBe(true);
+  });
+
+  it('длинный текст обрезается в заголовке, но целиком остаётся в text', () => {
+    const long = { ...post, text: `${'слово '.repeat(40)}хвост` };
+    const [item] = runSearch(indexWithPosts([long]), 'хвост').filter((r) => r.kind === 'post');
+    expect(item.title.endsWith('…')).toBe(true);
+    expect(item.text).toContain('хвост');
   });
 });

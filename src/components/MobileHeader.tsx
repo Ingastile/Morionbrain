@@ -9,6 +9,7 @@ import {
   Maximize,
   BoxSelect,
   Download,
+  SlidersHorizontal,
   ChevronDown,
   Plus,
 } from 'lucide-react';
@@ -171,6 +172,18 @@ export function MobileHeader() {
             }}
           >
             <Maximize size={15} /> Уместить на экране
+          </button>
+          <button
+            type="button"
+            className="btn w-full justify-start !px-3 !py-2.5 !text-sm"
+            title="Свойства карточки"
+            disabled={canvas.selectedIds.length !== 1}
+            onClick={() => {
+              useUiStore.getState().setDetailsOpen(true);
+              setMenuOpen(false);
+            }}
+          >
+            <SlidersHorizontal size={15} /> Свойства карточки
           </button>
           <button
             type="button"

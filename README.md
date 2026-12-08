@@ -182,7 +182,7 @@ second-brain/
 │   tailwind.config.js, postcss.config.js, eslint.config.js, .prettierrc,
 │   LICENSE, SECURITY.md
 ├── src/
-│   ├── main.tsx, App.tsx, index.css, types.ts, utils.ts, canvasApi.ts, db.ts,
+│   ├── main.tsx, App.tsx, index.css, canvas.css, types.ts, utils.ts, canvasApi.ts, db.ts,
 │   │   templates.ts, *.test.ts (vitest: шаблоны и утилиты)
 │   ├── stores/     settingsStore, boardsStore, canvasStore, notesStore, tasksStore, uiStore
 │   ├── services/   files.ts, notifications.ts, storage.ts, search.ts, autobackup.ts,
@@ -193,9 +193,10 @@ second-brain/
 │                   DetailsPanel, NoteEditor, DrawingModal, TaskList, TaskCard, Kanban,
 │                   CalendarView, SearchPage, SettingsPage, InboxPage, FilesPage,
 │                   TagsPage, MorePage, Onboarding, BottomTabs, FloatingToolbar,
-│                   MobileHeader, AboutModal, ui.tsx, cards/ (6 типов + LabeledEdge),
+│                   MobileHeader, AboutModal, ZoomPanel, ui.tsx,
+│                   cards/ (6 типов + LabeledEdge),
 │                   profile/ (шапка ленты: PostCard, PostComposer, ImageViewer,
-│                   ThumbStrip, AutoTextarea, gallery.ts, feedGroups.ts)
+│                   ThumbStrip, AutoTextarea, gallery.ts, feedGroups.ts, feedFilter.ts)
 ├── public/
 │   ├── tessdata/   rus.traineddata.gz, eng.traineddata.gz (языковые модели, коммитятся)
 │   └── tesseract/  воркер и wasm-ядро (генерируется скриптом, в git не попадает)
@@ -223,6 +224,25 @@ second-brain/
 Вместе с доской появляются готовые карточки, заметки, задачи со сроками и связи —
 их можно сразу править или удалять.
 
+## Доска: масштаб и размеры карточек
+
+Масштаб виден всегда: внизу слева панель с процентами, `+`/`−` и кнопкой
+«Уместить». Клик по процентам открывает быстрые пресеты (50, 100, 150, 200 %) —
+как в графическом редакторе. Пределы — 10–250 %; на краях диапазона цифра
+приглушается, а кнопки упираются. На телефоне панели нет: там щипок и
+«Уместить» в меню «⋮».
+
+Размер карточки меняется за угловые ручки. Они заметные (акцентные квадраты),
+зона попадания больше самого квадратика, а на сенсорных экранах — 20 px видимых
+и 44 px для пальца. Ручки не обрезаются рамкой карточки и лежат выше её
+содержимого: раньше они срезались `overflow-hidden` и прятались под меню
+«Сделать», из-за чего за угол было почти не взяться. Минимальные размеры
+свои у каждого типа карточки.
+
+На телефоне тап по карточке только выделяет её (панель свойств — оверлей на
+весь экран, раньше она тут же накрывала карточку), а свойства открываются из
+«⋮» → «Свойства карточки».
+
 ## Профиль и лента
 
 Экран «Профиль» — это личность и её записи. До 1280 px всё идёт одной колонкой
@@ -237,6 +257,10 @@ second-brain/
   время («5 минут назад» или «14:32»), день и так есть в разделителе.
 - Кнопки правки и удаления появляются при наведении на десктопе и всегда видны
   на телефоне. Всё локально: фильтра «кому видно» нет, лента только для себя.
+- Поиск по записям — в шапке ленты: нужны все слова запроса, регистр и порядок
+  не важны, найденное подсвечивается. Рядом периоды «Всё / Сегодня / Вчера /
+  7 дней / 30 дней», счётчик «найдено» и «Сбросить». Поиск локальный.
+- Записи находятся и из общего поиска (раздел «Поиск», метка «Запись в ленте»).
 
 ## Резервные копии
 

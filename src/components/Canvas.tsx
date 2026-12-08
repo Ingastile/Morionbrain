@@ -6,6 +6,7 @@ import {
   Background,
   BackgroundVariant,
   MiniMap,
+  Panel,
   MarkerType,
   type NodeChange,
   type EdgeChange,
@@ -14,7 +15,9 @@ import {
   type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Minus, Plus, Maximize, Link2 } from 'lucide-react';
+// Наши правки поверх стилей React Flow: сначала их CSS, потом наш
+import '../canvas.css';
+import { Link2 } from 'lucide-react';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { useNotesStore } from '../stores/notesStore';
@@ -30,6 +33,7 @@ import { DrawingCard } from './cards/DrawingCard';
 import { GroupCard } from './cards/GroupCard';
 import { LabeledEdge } from './cards/LabeledEdge';
 import { CanvasContextMenu, type CtxMenuState } from './CanvasContextMenu';
+import { ZoomPanel } from './ZoomPanel';
 
 const nodeTypes = {
   note: NoteCard,
@@ -51,6 +55,8 @@ export function Canvas() {
   const setDetailsOpen = useUiStore((s) => s.setDetailsOpen);
   const isMobile = useUiStore((s) => s.isMobile);
   const [menu, setMenu] = useState<CtxMenuState | null>(null);
+  // Масштаб в целых процентах: обновляем только при смене, а не каждый кадр
+  const [zoomPercent, setZoomPercent] = useState(100);
 
   useEffect(() => {
     if (currentBoardId) void useCanvasStore.getState().loadBoard(currentBoardId);
@@ -130,9 +136,12 @@ export function Canvas() {
       }
       const additive = e.shiftKey || e.metaKey || e.ctrlKey;
       if (!st.selectMode || !additive) st.selectOne(node.id, additive);
-      setDetailsOpen(true);
+      // На телефоне панель свойств — оверлей на весь экран: если открывать её
+      // тапом, она тут же накрывает карточку и за ручки размера не взяться.
+      // Там панель открывается из «⋮» → «Свойства карточки».
+      if (!isMobile) setDetailsOpen(true);
     },
-    [setDetailsOpen],
+    [isMobile, setDetailsOpen],
   );
 
   const onNodeDoubleClick = useCallback(
@@ -221,8 +230,14 @@ export function Canvas() {
         onPaneContextMenu={onPaneContextMenu}
         onNodeContextMenu={onNodeContextMenu}
         onEdgeContextMenu={onEdgeContextMenu}
-        onInit={(inst) => canvasApi.set(inst)}
-        onMoveEnd={() => undefined}
+        onInit={(inst) => {
+          canvasApi.set(inst);
+          setZoomPercent(Math.round(inst.getZoom() * 100));
+        }}
+        onMove={(_e, viewport) => {
+          const next = Math.round(viewport.zoom * 100);
+          setZoomPercent((prev) => (prev === next ? prev : next));
+        }}
         // --- Горячие клавиши команд отключены ---
         deleteKeyCode={null}
         selectionKeyCode={null}
@@ -264,37 +279,12 @@ export function Canvas() {
         )}
       </ReactFlow>
 
-      {/* Зум-панель в углу — только на десктопе: на телефоне есть щипок и «⋮» → «Уместить» */}
+      {/* Панель масштаба рисуется внутри ReactFlow: так проценты живые.
+          На телефоне её нет — там щипок и «⋮» → «Уместить». */}
       {!isMobile && (
-        <div className="absolute bottom-3 left-3 flex flex-col gap-1 card-panel p-1 z-10">
-          <button
-            type="button"
-            className="btn !p-2 justify-center"
-            title="Приблизить"
-            aria-label="Приблизить"
-            onClick={() => canvasApi.zoomIn()}
-          >
-            <Plus size={15} />
-          </button>
-          <button
-            type="button"
-            className="btn !p-2 justify-center"
-            title="Отдалить"
-            aria-label="Отдалить"
-            onClick={() => canvasApi.zoomOut()}
-          >
-            <Minus size={15} />
-          </button>
-          <button
-            type="button"
-            className="btn !p-2 justify-center"
-            title="Уместить на экране"
-            aria-label="Уместить на экране"
-            onClick={() => canvasApi.fit()}
-          >
-            <Maximize size={15} />
-          </button>
-        </div>
+        <Panel position="bottom-left" className="!m-3">
+          <ZoomPanel percent={zoomPercent} />
+        </Panel>
       )}
 
       {/* Баннер режима связывания */}
