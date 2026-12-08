@@ -56,6 +56,9 @@ function MediaGrid({ images, onOpen }: { images: string[]; onOpen: (i: number) =
   );
 }
 
+/** Длинные записи на стене сворачиваем: стена должна оставаться стеной, а не простынёй. */
+const LONG_TEXT = 700;
+
 export function PostCard({ post }: { post: Post }) {
   const userName = useSettingsStore((s) => s.userName);
   const userAvatar = useSettingsStore((s) => s.userAvatar);
@@ -66,6 +69,8 @@ export function PostCard({ post }: { post: Post }) {
   const [draft, setDraft] = useState(post.text);
   const [images, setImages] = useState<string[]>(post.images ?? []);
   const [viewer, setViewer] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const long = post.text.length > LONG_TEXT;
 
   const save = () => {
     void update(post.id, draft, images);
@@ -152,9 +157,25 @@ export function PostCard({ post }: { post: Post }) {
       ) : (
         <>
           {post.text && (
-            <div className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed">
-              {post.text}
-            </div>
+            <>
+              <div
+                className={`mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed ${
+                  long && !expanded ? 'line-clamp-6' : ''
+                }`}
+              >
+                {post.text}
+              </div>
+              {long && (
+                <button
+                  type="button"
+                  className="btn mt-1 !px-0 text-accent"
+                  title={expanded ? 'Свернуть запись' : 'Показать запись целиком'}
+                  onClick={() => setExpanded((v) => !v)}
+                >
+                  {expanded ? 'Свернуть' : 'Показать полностью'}
+                </button>
+              )}
+            </>
           )}
           {(post.images ?? []).length > 0 && (
             <MediaGrid images={post.images ?? []} onOpen={setViewer} />
