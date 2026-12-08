@@ -1,16 +1,20 @@
 // ===== Глобальный поиск (Fuse.js) =====
 import Fuse from 'fuse.js';
-import type { Board, CardNode, Note, Task } from '../types';
+import type { Attachment, Board, CardNode, Note, Task } from '../types';
 import { stripHtml } from '../utils';
+import { ocrSearchText } from './ocrText';
 
 export interface SearchItem {
   id: string;
-  kind: 'note' | 'task' | 'board' | 'card' | 'tag';
+  /** image — текст, прочитанный с картинки-вложения */
+  kind: 'note' | 'task' | 'board' | 'card' | 'tag' | 'image';
   title: string;
   text: string;
   tags: string[];
   boardId?: string;
   cardId?: string;
+  /** Для картинок из заметки — куда перейти, чтобы её увидеть */
+  noteId?: string;
 }
 
 export function buildSearchIndex(data: {
@@ -19,6 +23,8 @@ export function buildSearchIndex(data: {
   boards: Board[];
   cards: CardNode[];
   tags: string[];
+  /** Вложения: ищем по тексту, прочитанному с картинок */
+  attachments?: Attachment[];
 }): Fuse<SearchItem> {
   const items: SearchItem[] = [];
   for (const n of data.notes) {
@@ -38,11 +44,35 @@ export function buildSearchIndex(data: {
   }
   for (const c of data.cards) {
     if (c.title) {
-      items.push({ id: c.id, cardId: c.id, boardId: c.boardId, kind: 'card', title: c.title, text: c.type, tags: [] });
+      items.push({
+        id: c.id,
+        cardId: c.id,
+        boardId: c.boardId,
+        kind: 'card',
+        title: c.title,
+        text: c.type,
+        tags: [],
+      });
     }
   }
   for (const t of data.tags) {
     items.push({ id: `tag:${t}`, kind: 'tag', title: `#${t}`, text: '', tags: [t] });
+  }
+  for (const att of data.attachments ?? []) {
+    const text = ocrSearchText(att.ocrText ?? '');
+    if (!text) continue;
+    const card = data.cards.find((c) => c.attachmentId === att.id);
+    items.push({
+      id: `ocr:${att.id}`,
+      kind: 'image',
+      // Подпись карточки информативнее имени файла вроде IMG_2043.jpg
+      title: card?.title?.trim() || att.fileName,
+      text,
+      tags: [],
+      boardId: card?.boardId,
+      cardId: card?.id,
+      noteId: att.parentType === 'note' ? att.parentId : undefined,
+    });
   }
   return new Fuse(items, {
     keys: [

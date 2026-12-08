@@ -15,6 +15,7 @@ import { EMPTY_PNG, isTauri, uid } from './utils';
 import { canvasApi } from './canvasApi';
 import { exportAll, importAll } from './services/storage';
 import { runAutoBackupIfDue, startAutoBackupLoop } from './services/autobackup';
+import { startOcrLoop } from './services/ocrQueue';
 import { pickFiles } from './services/files';
 import { db } from './db';
 
@@ -135,6 +136,9 @@ export default function App() {
 
   // Пока приложение открыто — проверяем, не пора ли сделать копию
   useEffect(() => startAutoBackupLoop(), []);
+
+  // Дочитываем то, что не успели распознать в прошлый раз (и держим очередь живой)
+  useEffect(() => startOcrLoop(), []);
 
   // Адаптив: mobile при ширине < 768px
   useEffect(() => {

@@ -5,6 +5,11 @@ src-tauri/gen
 *.log
 .DS_Store
 
+# движок распознавания текста копируется из node_modules скриптом
+# scripts/sync-ocr-assets.mjs — перед `npm run dev` и `npm run build`.
+# Языковые модели лежат в public/tessdata и, наоборот, коммитятся: приложение офлайн.
+public/tesseract/
+
 # секреты и ключи подписи — не коммитим никогда
 *.keystore
 *.jks

@@ -5,6 +5,7 @@
 import type { Attachment } from '../types';
 import { db } from '../db';
 import { blobToDataUrl, isTauri, uid } from '../utils';
+import { queueOcr } from './ocrQueue';
 
 async function attachmentsDir(): Promise<string | null> {
   if (!isTauri()) return null;
@@ -64,6 +65,8 @@ export async function pickFiles(
         createdAt: Date.now(),
       };
       await db.attachments.add(att);
+      // Картинки сразу уходят в очередь распознавания текста
+      void queueOcr(att);
       out.push(att);
     }
     return out;
@@ -128,6 +131,7 @@ function pickFilesBrowser(
           createdAt: Date.now(),
         };
         await db.attachments.add(att);
+        void queueOcr(att);
         out.push(att);
       }
       resolve(out);
@@ -164,6 +168,7 @@ export async function storeBlob(
     att.dataUrl = await blobToDataUrl(blob);
   }
   await db.attachments.add(att);
+  void queueOcr(att);
   return att;
 }
 

@@ -92,6 +92,7 @@ export const useSettingsStore = create<SettingsState>()(
         stylusSmoothing: s.stylusSmoothing,
         notifyType: s.notifyType,
         telegramEnabled: s.telegramEnabled,
+        ocrEnabled: s.ocrEnabled,
         autoBackup: s.autoBackup,
         backupEveryHours: s.backupEveryHours,
         backupKeep: s.backupKeep,

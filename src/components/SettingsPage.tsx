@@ -1,19 +1,33 @@
 // «Настройки приложения» — только про само приложение.
 // Всё личное (имя, аватарка, лента, резервные копии) живёт в профиле.
 import { useState } from 'react';
-import { Bell, Download, Info, LayoutGrid, Palette, Sparkles, Upload } from 'lucide-react';
+import {
+  Bell,
+  Download,
+  Info,
+  LayoutGrid,
+  Palette,
+  ScanText,
+  Search,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db';
+import { pumpOcr, queueAllImages } from '../services/ocrQueue';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { exportAll, exportBoard, importAll } from '../services/storage';
 import { testNotification } from '../services/notifications';
 import { APP_LICENSE, APP_NAME, APP_REPO, APP_VERSION } from '../appInfo';
 
-type Tab = 'look' | 'board' | 'notify' | 'data' | 'about' | 'soon';
+type Tab = 'look' | 'board' | 'notify' | 'search' | 'data' | 'about' | 'soon';
 
 const TABS: { id: Tab; label: string; icon: typeof Palette }[] = [
   { id: 'look', label: 'Внешний вид', icon: Palette },
   { id: 'board', label: 'Доска', icon: LayoutGrid },
   { id: 'notify', label: 'Уведомления', icon: Bell },
+  { id: 'search', label: 'Поиск', icon: Search },
   { id: 'data', label: 'Экспорт и импорт', icon: Download },
   { id: 'about', label: 'О приложении', icon: Info },
   { id: 'soon', label: 'В разработке', icon: Sparkles },
@@ -99,6 +113,13 @@ export function SettingsPage() {
   const boards = useBoardsStore((st) => st.boards);
   const [tab, setTab] = useState<Tab>('look');
   const [boardId, setBoardId] = useState<string>(boards[0]?.id ?? '');
+  // Сколько картинок ждёт распознавания — обновляется само
+  const ocrQueue = useLiveQuery(
+    () => db.attachments.where('ocrStatus').anyOf('pending', 'running').count(),
+    [],
+    0,
+  );
+  const [ocrQueued, setOcrQueued] = useState<number | null>(null);
 
   return (
     <div className="h-full flex flex-col">
@@ -200,6 +221,45 @@ export function SettingsPage() {
                   ]}
                   onChange={(v) => void s.update({ defaultEdgeStyle: v })}
                 />
+              </Row>
+            </>
+          )}
+
+          {tab === 'search' && (
+            <>
+              <Row
+                title="Читать текст с картинок"
+                hint="Распознавание идёт на устройстве: движок и языковые модели (русская и английская) уже внутри приложения, интернет не нужен. Найденный текст попадает в глобальный поиск."
+              >
+                <Switch
+                  checked={s.ocrEnabled}
+                  onChange={(v) => {
+                    void s.update({ ocrEnabled: v });
+                    if (v) void pumpOcr();
+                  }}
+                  label="Читать текст с картинок"
+                />
+              </Row>
+              <Row
+                title="Картинки, добавленные раньше"
+                hint="Сами в очередь не попадают — иначе при первом запуске приложение надолго задумалось бы. Запустить можно здесь."
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-active"
+                    title="Поставить в очередь все ещё не распознанные картинки"
+                    onClick={() => {
+                      void queueAllImages().then((n) => setOcrQueued(n));
+                    }}
+                  >
+                    <ScanText size={14} /> Распознать все картинки
+                  </button>
+                  <span className="text-[11px] text-dim">
+                    {ocrQueue > 0 ? `В очереди: ${ocrQueue}` : 'Очередь пуста'}
+                    {ocrQueued !== null && ocrQueued > 0 && ` · добавлено: ${ocrQueued}`}
+                  </span>
+                </div>
               </Row>
             </>
           )}

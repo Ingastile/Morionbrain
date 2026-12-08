@@ -84,7 +84,21 @@ export interface Attachment {
   /** dataURL — fallback для браузерного dev-режима */
   dataUrl?: string;
   createdAt: number;
+
+  // --- Распознавание текста на картинке (только для image/*) ---
+  /** Что удалось прочитать. Пусто — ещё не распознавали или текста нет */
+  ocrText?: string;
+  /** Состояние распознавания; undefined у не-картинок */
+  ocrStatus?: OcrStatus;
+  /** Чем закончилось распознавание: сообщение об ошибке, если ocrStatus === 'failed' */
+  ocrError?: string;
+  /** Когда закончили (0/undefined — ещё нет) */
+  ocrAt?: number;
+  /** Языки распознавания, с которыми получен текст (например, 'rus+eng') */
+  ocrLangs?: string;
 }
+
+export type OcrStatus = 'pending' | 'running' | 'done' | 'failed';
 
 export interface Tag {
   id: string;
@@ -132,6 +146,10 @@ export interface Settings {
   // --- Настройки приложения: уведомления ---
   notifyType: 'off' | 'system';
 
+  // --- Настройки приложения: поиск ---
+  /** Читать текст с картинок-вложений и искать по нему */
+  ocrEnabled: boolean;
+
   // --- Настройки приложения: плагины ---
   telegramEnabled: boolean;
 
@@ -160,6 +178,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stylusSmoothing: 0.5,
   notifyType: 'system',
   telegramEnabled: false,
+  ocrEnabled: true,
   theme: 'system',
   weekStart: 1,
   remindMinutes: 15,

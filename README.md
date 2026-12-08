@@ -2,7 +2,8 @@
 
 Личный второй мозг: бесконечная майндкарта с карточками, заметки (TipTap), задачи
 с дедлайнами и Kanban, месячный календарь, рисование от руки (tldraw), вложения,
-глобальный поиск (Fuse.js). Offline-first: все данные — в IndexedDB (Dexie) +
+глобальный поиск (Fuse.js) и распознавание текста на картинках (Tesseract.js).
+Offline-first: все данные — в IndexedDB (Dexie) +
 файлы вложений в каталоге данных приложения. Интерфейс — только на русском,
 без единой горячей клавиши: всё делается кнопками, меню и контекстными меню.
 
@@ -11,7 +12,8 @@
 Tauri 2 (Rust) · React 18 + TypeScript (strict) + Vite + Tailwind CSS ·
 @xyflow/react (канвас) · tldraw (рисование) · TipTap (заметки) ·
 Zustand + Immer (состояние) · Dexie (IndexedDB) · date-fns · fuse.js ·
-lucide-react · framer-motion · плагины Tauri: notification, fs, dialog, store.
+lucide-react · framer-motion · tesseract.js (OCR на устройстве) ·
+плагины Tauri: notification, fs, dialog, store.
 
 ## Быстрый старт (dev)
 
@@ -39,11 +41,14 @@ npm run dev              # http://localhost:1420
 | `npm run format:check` | Только проверка форматирования, без правок                                 |
 
 Отдельно про `npm run build`: это `tsc --noEmit && vite build`, поэтому успешная
-сборка уже означает, что типы сходятся.
+сборка уже означает, что типы сходятся. Перед `dev` и `build` автоматически
+отрабатывает `node scripts/sync-ocr-assets.mjs` — он кладёт движок распознавания
+из `node_modules` в `public/tesseract/` (папка не коммитится).
 
 Тесты — Vitest (`vitest.config.ts`, окружение `node`), файлы лежат рядом с кодом:
-`src/utils.test.ts`, `src/templates.test.ts`. Проверяется чистая логика — сборка
-шаблонов досок и утилиты, без IndexedDB и DOM.
+`src/utils.test.ts`, `src/templates.test.ts`, `src/services/ocrText.test.ts`,
+`src/services/search.test.ts`. Проверяется чистая логика — сборка шаблонов,
+утилиты, чистка распознанного текста и поиск по нему, без IndexedDB и DOM.
 
 Настройки форматирования — `.prettierrc`: одинарные кавычки, 100 символов в
 строке, запятые в конце, переводы строк LF. ESLint — `eslint.config.js` (flat
@@ -180,13 +185,19 @@ second-brain/
 │   ├── main.tsx, App.tsx, index.css, types.ts, utils.ts, canvasApi.ts, db.ts,
 │   │   templates.ts, *.test.ts (vitest: шаблоны и утилиты)
 │   ├── stores/     settingsStore, boardsStore, canvasStore, notesStore, tasksStore, uiStore
-│   ├── services/   files.ts, notifications.ts, storage.ts, search.ts
-│   ├── hooks/      useTheme, useNotify, useAttachment, useFilePicker, useSwipeBack
+│   ├── services/   files.ts, notifications.ts, storage.ts, search.ts, autobackup.ts,
+│   │               ocr.ts (движок), ocrQueue.ts (очередь), ocrText.ts (чистка текста)
+│   ├── hooks/      useTheme, useNotify, useAttachment, useFilePicker, useSwipeBack,
+│   │               useOcrProgress
 │   └── components/ Sidebar, TopToolbar, CommandPalette, Canvas, CanvasContextMenu,
 │                   DetailsPanel, NoteEditor, DrawingModal, TaskList, TaskCard, Kanban,
 │                   CalendarView, SearchPage, SettingsPage, InboxPage, FilesPage,
 │                   TagsPage, MorePage, Onboarding, BottomTabs, FloatingToolbar,
 │                   MobileHeader, AboutModal, ui.tsx, cards/ (6 типов + LabeledEdge)
+├── public/
+│   ├── tessdata/   rus.traineddata.gz, eng.traineddata.gz (языковые модели, коммитятся)
+│   └── tesseract/  воркер и wasm-ядро (генерируется скриптом, в git не попадает)
+├── scripts/        sync-ocr-assets.mjs — подготовка ассетов распознавания
 └── src-tauri/
     ├── Cargo.toml, tauri.conf.json, build.rs, capabilities/default.json
     ├── src/main.rs, src/lib.rs   (меню Файл/Правка/Вид/Помощь → события во фронт)
@@ -217,10 +228,29 @@ second-brain/
 восстановить в один клик или выгрузить в файл. Частоту и глубину хранения можно
 поменять, ручное сохранение в файл и импорт остались на месте.
 
+## Текст с картинок
+
+Картинки-вложения распознаются сами, как только их добавили («Картинка» в тулбаре,
+вложение в свойствах карточки). Работает офлайн: движок и модели лежат внутри
+приложения, ничего не скачивается. Текст попадает в глобальный поиск — на запрос
+находится карточка, а под заголовком видна выжимка из прочитанного.
+
+- Языки — русский и английский (`rus+eng`).
+- Картинки обрабатываются по одной, в фоне; можно продолжать работать.
+- Результат виден в свойствах карточки: «Текст на картинке» → «Готово», там же
+  «Копировать», «Заново» и «Забыть». Ошибку распознавания показывает та же панель.
+- Картинки, добавленные до этой версии, в очередь не попадают — иначе первый
+  запуск надолго бы задумался. Их можно разом отправить в работу: Настройки →
+  «Поиск» → «Распознать все картинки».
+- Тумблер «Читать текст с картинок» там же; выключенный останавливает очередь.
+
+Цена — размер сборки: ядро распознавания ~13 МБ (два варианта wasm: с SIMD и без),
+модели ~3.5 МБ. SVG не распознаётся: это разметка, а не снимок.
+
 ## Настройки приложения
 
-Пять рабочих разделов — «Внешний вид», «Доска», «Уведомления», «Экспорт и
-импорт», «О приложении» — и один честный «В разработке»: там перечислено, что
+Шесть рабочих разделов — «Внешний вид», «Доска», «Уведомления», «Поиск»,
+«Экспорт и импорт», «О приложении» — и один честный «В разработке»: там перечислено, что
 ещё не сделано (кисти и перо, иконки карточек, плагины, синхронизация).
 Экранов-заглушек с пустыми переключателями больше нет; параметры, которые ни на
 что не влияли, убраны.
@@ -232,15 +262,19 @@ second-brain/
    и телефон видели одни доски.
 2. **Шаринг досок** — публикация доски read-only по ссылке и экспорт
    интерактивного HTML-снапшота для коллег.
-3. **OCR** — распознавание текста на картинках-вложениях (Tesseract.js уже
-   доступен в окружении) и попадание текста в глобальный поиск.
-4. **Менеджер иконок карточек** — свои иконки на карточках вместо встроенного набора.
-5. **Плагины** — подключение Telegram и других каналов.
+3. **Менеджер иконок карточек** — свои иконки на карточках вместо встроенного набора.
+4. **Плагины** — подключение Telegram и других каналов.
+
+Сделано в 0.5.0: **OCR** — распознавание текста на картинках-вложениях (Tesseract.js
+на устройстве) и поиск по этому тексту.
 
 ## Лицензия
 
 MIT — полный текст в [LICENSE](LICENSE). Та же строка показывается в приложении:
 «О приложении» → «Лицензия».
+
+Сторонние данные: языковые модели `tessdata_fast` (Apache 2.0) лежат в
+`public/tessdata`, движок распознавания — npm-пакет `tesseract.js` (Apache 2.0).
 
 ## Безопасность
 

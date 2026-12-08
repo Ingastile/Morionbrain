@@ -1,6 +1,16 @@
 // Глобальный поиск по заметкам, задачам, тегам, карточкам и доскам (Fuse.js).
 import { useMemo } from 'react';
-import { Search, StickyNote, CheckSquare, Map, LayoutGrid, Tag as TagIcon } from 'lucide-react';
+import {
+  Search,
+  StickyNote,
+  CheckSquare,
+  Map,
+  LayoutGrid,
+  ScanText,
+  Tag as TagIcon,
+} from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db';
 import { buildSearchIndex, runSearch, type SearchItem } from '../services/search';
 import { useNotesStore } from '../stores/notesStore';
 import { useTasksStore } from '../stores/tasksStore';
@@ -14,6 +24,7 @@ const KIND_META: Record<SearchItem['kind'], { label: string; icon: typeof Search
   board: { label: 'Доска', icon: Map },
   card: { label: 'Карточка', icon: LayoutGrid },
   tag: { label: 'Тег', icon: TagIcon },
+  image: { label: 'Текст с картинки', icon: ScanText },
 };
 
 export function SearchPage() {
@@ -31,18 +42,39 @@ export function SearchPage() {
     return [...set];
   }, [notes, tasks]);
 
+  // Картинки: ищем по тексту, который с них прочитали
+  const attachments = useLiveQuery(() => db.attachments.toArray(), [], []);
+
   const index = useMemo(
-    () => buildSearchIndex({ notes: Object.values(notes), tasks, boards, cards, tags }),
-    [notes, tasks, boards, cards, tags],
+    () =>
+      buildSearchIndex({
+        notes: Object.values(notes),
+        tasks,
+        boards,
+        cards,
+        tags,
+        attachments: attachments.filter((a) => Boolean(a.ocrText)),
+      }),
+    [notes, tasks, boards, cards, tags, attachments],
   );
   const results = useMemo(() => runSearch(index, searchQuery), [index, searchQuery]);
 
   const openResult = (item: SearchItem) => {
     if (item.kind === 'note') openNote(item.id);
-    else if (item.kind === 'board') { setCurrent(item.id); navigate('board'); }
-    else if (item.kind === 'card' && item.boardId) { setCurrent(item.boardId); navigate('board'); }
-    else if (item.kind === 'task') navigate('tasks');
-    else if (item.kind === 'tag') setSearchQuery(item.title.replace(/^#/, ''));
+    else if (item.kind === 'board') {
+      setCurrent(item.id);
+      navigate('board');
+    } else if (item.kind === 'card' && item.boardId) {
+      setCurrent(item.boardId);
+      navigate('board');
+    } else if (item.kind === 'task') navigate('tasks');
+    else if (item.kind === 'image') {
+      // Картинка на доске — открываем доску; картинка из заметки — саму заметку
+      if (item.boardId) {
+        setCurrent(item.boardId);
+        navigate('board');
+      } else if (item.noteId) openNote(item.noteId);
+    } else if (item.kind === 'tag') setSearchQuery(item.title.replace(/^#/, ''));
   };
 
   return (
@@ -53,7 +85,7 @@ export function SearchPage() {
           <input
             className="flex-1 bg-transparent outline-none text-sm"
             title="Поле глобального поиска"
-            placeholder="Искать заметки, задачи, теги, карточки, доски…"
+            placeholder="Искать заметки, задачи, теги, карточки, доски, текст с картинок…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoFocus
@@ -68,14 +100,20 @@ export function SearchPage() {
             </div>
           )}
           {searchQuery.trim() !== '' && results.length === 0 && (
-            <div className="text-center text-dim text-sm py-16">Ничего не найдено по запросу «{searchQuery}».</div>
+            <div className="text-center text-dim text-sm py-16">
+              Ничего не найдено по запросу «{searchQuery}».
+            </div>
           )}
           {results.map((r) => {
             const M = KIND_META[r.kind];
             return (
-              <button key={`${r.kind}:${r.id}`} type="button" title={`Открыть: ${r.title}`}
+              <button
+                key={`${r.kind}:${r.id}`}
+                type="button"
+                title={`Открыть: ${r.title}`}
                 className="card-panel w-full text-left p-3 flex items-center gap-3 hover:border-accent transition-colors"
-                onClick={() => openResult(r)}>
+                onClick={() => openResult(r)}
+              >
                 <span className="w-8 h-8 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                   <M.icon size={15} className="text-accent" />
                 </span>
@@ -83,7 +121,9 @@ export function SearchPage() {
                   <span className="block text-sm font-medium truncate">{r.title}</span>
                   {r.text && <span className="block text-xs text-dim truncate">{r.text}</span>}
                   {r.tags.length > 0 && (
-                    <span className="block text-[10px] text-accent truncate">{r.tags.map((t) => `#${t}`).join(' ')}</span>
+                    <span className="block text-[10px] text-accent truncate">
+                      {r.tags.map((t) => `#${t}`).join(' ')}
+                    </span>
                   )}
                 </span>
                 <span className="text-[10px] text-dim shrink-0">{M.label}</span>

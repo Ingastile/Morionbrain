@@ -66,6 +66,10 @@ export class BrainDB extends Dexie {
             if (!post.visibility) post.visibility = 'me';
           }),
       );
+    // Версия 5 — распознавание текста на картинках: очередь и результат
+    this.version(5).stores({
+      attachments: 'id, parentId, parentType, ocrStatus',
+    });
   }
 }
 

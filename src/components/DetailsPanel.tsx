@@ -1,6 +1,7 @@
 // Правая панель: детали выбранной карточки — свойства, теги, вложения, связи.
+import { useState } from 'react';
 import { format } from 'date-fns';
-import { Paperclip, Trash2, X, ExternalLink } from 'lucide-react';
+import { Copy, Paperclip, RefreshCw, ScanText, Trash2, X, ExternalLink } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useNotesStore } from '../stores/notesStore';
@@ -9,6 +10,9 @@ import { useUiStore } from '../stores/uiStore';
 import { useFilePicker } from '../hooks/useFilePicker';
 import { db } from '../db';
 import { openAttachment } from '../services/files';
+import { isOcrCandidate, ocrStatusLabel } from '../services/ocrText';
+import { forgetOcr, retryOcr } from '../services/ocrQueue';
+import { useOcrProgress } from '../hooks/useOcrProgress';
 import { bytesToSize, CARD_COLORS } from '../utils';
 import type { Task } from '../types';
 
@@ -96,6 +100,94 @@ function AttachmentsBlock({
           </div>
         ))}
         {(atts ?? []).length === 0 && <div className="text-[11px] text-dim">Нет вложений</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Распознанный текст картинки: состояние, результат и кнопки управления. */
+function OcrBlock({ attachmentId }: { attachmentId: string }) {
+  const att = useLiveQuery(() => db.attachments.get(attachmentId), [attachmentId]);
+  const progress = useOcrProgress();
+  const [copied, setCopied] = useState(false);
+
+  if (!att || !isOcrCandidate(att)) return null;
+
+  const status = att.ocrStatus;
+  const text = att.ocrText ?? '';
+  const isRunning = status === 'running';
+  const label = isRunning
+    ? `${ocrStatusLabel(progress?.status ?? '')}… ${Math.round((progress?.progress ?? 0) * 100)}%`
+    : status === 'pending'
+      ? 'В очереди на распознавание'
+      : status === 'failed'
+        ? 'Не получилось распознать'
+        : status === 'done'
+          ? text
+            ? 'Готово'
+            : 'Текста на картинке нет'
+          : 'Ещё не распознавали';
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <div className="text-xs text-dim flex items-center gap-1.5">
+          <ScanText size={12} /> Текст на картинке
+        </div>
+        <span className="text-[10px] text-dim">{label}</span>
+      </div>
+      {status === 'failed' && att.ocrError && (
+        <div className="text-[11px] text-dim mb-1.5 break-words">{att.ocrError}</div>
+      )}
+      {text && (
+        <div className="text-[11px] whitespace-pre-wrap break-words max-h-40 overflow-y-auto bg-panel-2 rounded-xl px-2 py-1.5 border border-app mb-1.5">
+          {text}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        {(status === undefined || status === 'failed') && (
+          <button
+            type="button"
+            className="btn !text-[11px] btn-active"
+            title="Распознать текст на этой картинке"
+            onClick={() => void retryOcr(att.id)}
+          >
+            <ScanText size={12} /> {status === 'failed' ? 'Повторить' : 'Распознать'}
+          </button>
+        )}
+        {text && (
+          <>
+            <button
+              type="button"
+              className="btn !text-[11px]"
+              title="Скопировать текст"
+              onClick={() => {
+                void navigator.clipboard?.writeText(text).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                });
+              }}
+            >
+              <Copy size={12} /> {copied ? 'Скопировано' : 'Копировать'}
+            </button>
+            <button
+              type="button"
+              className="btn !text-[11px]"
+              title="Распознать заново"
+              onClick={() => void retryOcr(att.id)}
+            >
+              <RefreshCw size={12} /> Заново
+            </button>
+            <button
+              type="button"
+              className="btn !text-[11px]"
+              title="Убрать распознанный текст"
+              onClick={() => void forgetOcr(att.id)}
+            >
+              Забыть
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -297,6 +389,9 @@ export function DetailsPanel() {
                 />
               </div>
               {card.type !== 'group' && <AttachmentsBlock parentId={card.id} parentType="card" />}
+              {card.type === 'image' && card.attachmentId && (
+                <OcrBlock attachmentId={card.attachmentId} />
+              )}
             </>
           )}
           <div>
