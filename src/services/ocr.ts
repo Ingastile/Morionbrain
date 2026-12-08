@@ -30,6 +30,41 @@ function emitProgress(p: OcrProgress) {
   for (const cb of progressListeners) cb(p);
 }
 
+/** Больше этого по длинной стороне картинку перед распознаванием уменьшаем. */
+const OCR_MAX_SIDE = 2000;
+
+/**
+ * Уменьшает большие снимки перед распознаванием: телефонное фото 4000×3000
+ * читается так же, а считается в разы быстрее и не съедает память.
+ * Если уменьшить не получилось (незнакомый формат) — отдаём как есть.
+ */
+async function downscaleForOcr(blob: Blob): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1, OCR_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (scale >= 1) {
+      bitmap.close();
+      return blob;
+    }
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return blob;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const scaled = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return scaled ?? blob;
+  } catch {
+    return blob;
+  }
+}
+
 /** Есть ли в среде всё нужное для распознавания. */
 export function ocrSupported(): boolean {
   return typeof WebAssembly === 'object' && typeof Worker !== 'undefined';
@@ -117,7 +152,7 @@ export async function attachmentBlob(att: Attachment): Promise<Blob> {
 export async function recognizeImage(blob: Blob): Promise<string> {
   const worker = await getWorker();
   try {
-    const { data } = await worker.recognize(blob);
+    const { data } = await worker.recognize(await downscaleForOcr(blob));
     return normalizeOcrText(String(data.text ?? ''));
   } catch (e) {
     // Воркер после сбоя лучше пересоздать: у Tesseract это обычное дело
