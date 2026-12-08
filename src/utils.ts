@@ -1,4 +1,5 @@
 // ===== Общие утилиты =====
+import { format } from 'date-fns';
 
 export const uid = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -54,6 +55,33 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
 /** Прозрачный пиксель — заглушка превью до первого сохранения рисунка */
 export const EMPTY_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+/**
+ * Русское склонение по числу: pluralRu(3, ['запись', 'записи', 'записей']) → 'записи'.
+ * Порядок форм: одна, две-четыре, много.
+ */
+export function pluralRu(n: number, forms: [string, string, string]): string {
+  const abs = Math.abs(Math.trunc(n));
+  const tail100 = abs % 100;
+  const tail10 = abs % 10;
+  if (tail100 >= 11 && tail100 <= 14) return forms[2];
+  if (tail10 === 1) return forms[0];
+  if (tail10 >= 2 && tail10 <= 4) return forms[1];
+  return forms[2];
+}
+
+/**
+ * Время записи внутри дня: для свежих записей — «только что» / «12 минут назад»,
+ * для остальных — просто часы. Сам день показывает разделитель группы в ленте.
+ */
+export function postClockLabel(ts: number, now = Date.now()): string {
+  const diffMs = Math.max(0, now - ts);
+  const minutes = Math.round(diffMs / 60_000);
+
+  if (diffMs < 45_000) return 'только что';
+  if (minutes < 60) return `${minutes} ${pluralRu(minutes, ['минуту', 'минуты', 'минут'])} назад`;
+  return format(new Date(ts), 'HH:mm');
+}
 
 export const CARD_COLORS = ['#fef3c7', '#dbeafe', '#dcfce7', '#fce7f3', '#ede9fe', '#fee2e2'];
 export const BOARD_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
