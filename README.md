@@ -28,16 +28,22 @@ npm run dev              # http://localhost:1420
 
 ### Проверки
 
-| Команда                | Что делает                                                              |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm run typecheck`    | Типы через `tsc --noEmit`: строгий режим, ничего не собирает            |
-| `npm run lint`         | ESLint по `src/`: TypeScript + правила хуков React                      |
-| `npm run check`        | То и другое подряд; CI делает так же, но ещё и валит на предупреждениях |
-| `npm run format`       | Prettier по `src/**/*.{ts,tsx,css}`                                     |
-| `npm run format:check` | Только проверка форматирования, без правок                              |
+| Команда                | Что делает                                                                 |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm run typecheck`    | Типы через `tsc --noEmit`: строгий режим, ничего не собирает               |
+| `npm run lint`         | ESLint по `src/`: TypeScript + правила хуков React                         |
+| `npm run test`         | Vitest один прогон: шаблоны досок и утилиты                                |
+| `npm run test:watch`   | Vitest в режиме наблюдения                                                 |
+| `npm run check`        | Типы, линтер и тесты подряд — то же, что CI, но без запрета предупреждений |
+| `npm run format`       | Prettier по `src/**/*.{ts,tsx,css}`                                        |
+| `npm run format:check` | Только проверка форматирования, без правок                                 |
 
-Отдельно про `npm run build`: это `tsc && vite build`, поэтому успешная сборка
-уже означает, что типы сходятся.
+Отдельно про `npm run build`: это `tsc --noEmit && vite build`, поэтому успешная
+сборка уже означает, что типы сходятся.
+
+Тесты — Vitest (`vitest.config.ts`, окружение `node`), файлы лежат рядом с кодом:
+`src/utils.test.ts`, `src/templates.test.ts`. Проверяется чистая логика — сборка
+шаблонов досок и утилиты, без IndexedDB и DOM.
 
 Настройки форматирования — `.prettierrc`: одинарные кавычки, 100 символов в
 строке, запятые в конце, переводы строк LF. ESLint — `eslint.config.js` (flat
@@ -72,14 +78,23 @@ npm run prepare
 
 ### CI
 
-`.github/workflows/ci.yml` на каждый push и pull request в `main`:
+`.github/workflows/ci.yml` на каждый push и pull request в `main` запускает два
+джоба.
+
+**`check`** — фронтенд:
 
 1. `npm ci`;
 2. `npx tsc --noEmit`;
 3. `npx eslint . --ext .ts,.tsx --max-warnings=0` — строже локального
    `npm run lint`: проверяется весь репозиторий, и любое предупреждение валит
    сборку;
-4. `npm run build`, готовый `dist/` уходит артефактом.
+4. `npx vitest run`;
+5. `npm run build`, готовый `dist/` уходит артефактом.
+
+**`rust`** — бэкенд Tauri: ставит системные библиотеки (webkit2gtk и прочее из
+раздела сборки), затем `cargo check --all-targets` и
+`cargo clippy --all-targets -- -D warnings`. Предупреждения clippy валят CI —
+если добавил код с warning-ом, лучше починить сразу.
 
 Релизы собираются не здесь, а по тегам `v*`: `.github/workflows/release-linux.yml`
 и `release-android.yml` (см. разделы сборки ниже).
@@ -124,13 +139,18 @@ npm run tauri build
 ## Сборка APK для Android
 
 1. Установить **Java 17**, **Android SDK + NDK** (через Android Studio или
-   `sdkmanager "platform-tools" "platforms;android-34" "ndk;26.1.10909125" "build-tools;34.0.0"`).
+   `sdkmanager "platform-tools" "platforms;android-34" "ndk;27.3.13750724" "build-tools;34.0.0"`).
 2. Задать переменные окружения:
 
 ```bash
 export ANDROID_HOME=$HOME/Android/Sdk
-export NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
+export NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724
 ```
+
+Версия NDK — **27.3.13750724**, платформа — **android-34**, build-tools —
+**34.0.0**. Та же версия зафиксирована в `.github/workflows/release-android.yml`
+(`ANDROID_NDK_VERSION`), так что локальная сборка и релизный APK собираются одним
+и тем же NDK. Менять — в двух местах сразу: здесь и в env workflow.
 
 3. Rust-таргеты:
 
@@ -153,10 +173,12 @@ APK: `src-tauri/gen/android/app/build/outputs/apk/`.
 
 ```
 second-brain/
-├── index.html, package.json, vite.config.ts, tsconfig.json,
-│   tailwind.config.js, postcss.config.js, eslint.config.js, .prettierrc
+├── index.html, package.json, vite.config.ts, vitest.config.ts, tsconfig.json,
+│   tailwind.config.js, postcss.config.js, eslint.config.js, .prettierrc,
+│   LICENSE, SECURITY.md
 ├── src/
-│   ├── main.tsx, App.tsx, index.css, types.ts, utils.ts, canvasApi.ts, db.ts
+│   ├── main.tsx, App.tsx, index.css, types.ts, utils.ts, canvasApi.ts, db.ts,
+│   │   templates.ts, *.test.ts (vitest: шаблоны и утилиты)
 │   ├── stores/     settingsStore, boardsStore, canvasStore, notesStore, tasksStore, uiStore
 │   ├── services/   files.ts, notifications.ts, storage.ts, search.ts
 │   ├── hooks/      useTheme, useNotify, useAttachment, useFilePicker, useSwipeBack
@@ -214,5 +236,17 @@ second-brain/
    доступен в окружении) и попадание текста в глобальный поиск.
 4. **Менеджер иконок карточек** — свои иконки на карточках вместо встроенного набора.
 5. **Плагины** — подключение Telegram и других каналов.
+
+## Лицензия
+
+MIT — полный текст в [LICENSE](LICENSE). Та же строка показывается в приложении:
+«О приложении» → «Лицензия».
+
+## Безопасность
+
+Как сообщить об уязвимости — в [SECURITY.md](SECURITY.md). Коротко: приватный
+GitHub-advisory, а не публичный issue. Ключи подписи (`*.keystore`, `*.jks`,
+`*.p12`) и `.env` в репозиторий не попадают — они в `.gitignore`, а в CI ключ
+приходит из секрета и живёт только на раннере.
 
 # Morionbrain

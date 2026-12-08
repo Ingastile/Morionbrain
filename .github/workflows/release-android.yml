@@ -11,6 +11,11 @@ jobs:
   build-android:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
+    env:
+      # Держать в синхроне с разделом «Сборка APK для Android» в README
+      ANDROID_NDK_VERSION: '27.3.13750724'
+      ANDROID_PLATFORM: 'android-34'
+      ANDROID_BUILD_TOOLS: '34.0.0'
     steps:
       - uses: actions/checkout@v4
 
@@ -33,16 +38,25 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      # В образе ubuntu-22.04 Android SDK и NDK уже предустановлены:
-      # ANDROID_HOME=/usr/local/lib/android/sdk, ANDROID_NDK_HOME=.../ndk/27.3.13750724
-      # Отдельный setup-android не нужен и только ломается.
-      - name: Android env (preinstalled SDK)
+      # В образе ubuntu-22.04 Android SDK и NDK уже предустановлены
+      # (ANDROID_HOME=/usr/local/lib/android/sdk). Версию NDK не берём «какая
+      # попалась»: она задана выше в env и совпадает с README. Если в образе
+      # такой версии нет — доставляем её через sdkmanager.
+      - name: Android env (NDK из env, при отсутствии — sdkmanager)
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT}}"
+          NDK="${SDK}/ndk/${ANDROID_NDK_VERSION}"
           echo "SDK=$SDK"
           echo "NDK=$NDK"
+          if [ ! -d "$NDK" ]; then
+            echo "NDK ${ANDROID_NDK_VERSION} в образе не найден — устанавливаю"
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;${ANDROID_PLATFORM}" \
+              "build-tools;${ANDROID_BUILD_TOOLS}" \
+              "ndk;${ANDROID_NDK_VERSION}" > /dev/null
+          fi
+          test -d "$NDK" || { echo "::error::NDK $NDK не найден после установки"; exit 1; }
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"

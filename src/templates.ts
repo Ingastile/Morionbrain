@@ -393,12 +393,29 @@ export const TEMPLATE_LIST: TemplateInfo[] = TEMPLATES.map((t) => ({
   cards: t.items.filter((i) => i.kind !== 'group').length,
 }));
 
-/** Создаёт содержимое шаблона на доске. Пустой шаблон ничего не пишет. */
-export async function applyTemplate(boardId: string, templateId: TemplateId): Promise<void> {
-  const template = TEMPLATES.find((t) => t.id === templateId);
-  if (!template || template.items.length === 0) return;
+/** Готовое содержимое шаблона — чистые данные, без записи в базу. */
+export interface TemplateContent {
+  notes: Note[];
+  tasks: Task[];
+  cards: CardNode[];
+  edges: CardEdge[];
+}
 
-  const now = Date.now();
+const EMPTY_CONTENT: TemplateContent = { notes: [], tasks: [], cards: [], edges: [] };
+
+/**
+ * Собирает карточки, заметки, задачи и связи шаблона.
+ * Функция чистая: одинаковый результат при одном и том же `now`,
+ * поэтому её можно проверять тестами без IndexedDB.
+ */
+export function buildTemplate(
+  boardId: string,
+  templateId: TemplateId,
+  now: number = Date.now(),
+): TemplateContent {
+  const template = TEMPLATES.find((t) => t.id === templateId);
+  if (!template || template.items.length === 0) return EMPTY_CONTENT;
+
   const notes: Note[] = [];
   const tasks: Task[] = [];
   const cards: CardNode[] = [];
@@ -467,6 +484,14 @@ export async function applyTemplate(boardId: string, templateId: TemplateId): Pr
       label: edge.label,
       style: 'solid',
     }));
+
+  return { notes, tasks, cards, edges };
+}
+
+/** Создаёт содержимое шаблона на доске. Пустой шаблон ничего не пишет. */
+export async function applyTemplate(boardId: string, templateId: TemplateId): Promise<void> {
+  const { notes, tasks, cards, edges } = buildTemplate(boardId, templateId);
+  if (cards.length === 0) return;
 
   await db.transaction('rw', [db.notes, db.tasks, db.cards, db.edges], async () => {
     if (notes.length) await db.notes.bulkAdd(notes);

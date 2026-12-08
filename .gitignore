@@ -4,3 +4,11 @@ src-tauri/target
 src-tauri/gen
 *.log
 .DS_Store
+
+# секреты и ключи подписи — не коммитим никогда
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+!.env.example
