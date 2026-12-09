@@ -1,7 +1,20 @@
 // Контекстные меню канваса: правый клик / long-press по пустому месту, карточке или связи.
 import {
-  StickyNote, CheckSquare, PenTool, Group, ClipboardPaste, Maximize, BoxSelect,
-  Link2, Copy, CopyPlus, Trash2, ArrowUpToLine, ArrowDownToLine, Tag, Spline,
+  StickyNote,
+  CheckSquare,
+  PenTool,
+  Group,
+  ClipboardPaste,
+  Maximize,
+  BoxSelect,
+  Link2,
+  Copy,
+  CopyPlus,
+  Trash2,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  Tag,
+  Spline,
 } from 'lucide-react';
 import { useCanvasStore } from '../stores/canvasStore';
 import { useNotesStore } from '../stores/notesStore';
@@ -19,9 +32,17 @@ export interface CtxMenuState {
 }
 
 function Item({
-  icon: Icon, label, onClick, danger, disabled,
+  icon: Icon,
+  label,
+  onClick,
+  danger,
+  disabled,
 }: {
-  icon: typeof StickyNote; label: string; onClick: () => void; danger?: boolean; disabled?: boolean;
+  icon: typeof StickyNote;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -51,7 +72,10 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
     } else if (type === 'drawing') {
       const drawing = { id: uid(), png: EMPTY_PNG, updatedAt: Date.now() };
       await db.drawings.add(drawing);
-      const card = await canvas.addCard('drawing', pos, { drawingId: drawing.id, title: 'Рисунок' });
+      const card = await canvas.addCard('drawing', pos, {
+        drawingId: drawing.id,
+        title: 'Рисунок',
+      });
       useUiStore.getState().openDrawing(card.id);
     } else {
       await canvas.addCard('group', pos, { title: 'Группа', color: '#6366f1' });
@@ -62,7 +86,14 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
   const top = Math.min(menu.y, window.innerHeight - 320);
 
   return (
-    <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
+    <div
+      className="fixed inset-0 z-50"
+      onClick={onClose}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
       <div
         className="absolute card-panel p-1 w-52"
         style={{ left, top }}
@@ -70,47 +101,156 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
       >
         {menu.kind === 'pane' && (
           <>
-            <Item icon={StickyNote} label="Новая заметка" onClick={() => { void addAt('note'); onClose(); }} />
-            <Item icon={CheckSquare} label="Новая задача" onClick={() => { void addAt('task'); onClose(); }} />
-            <Item icon={PenTool} label="Рисунок" onClick={() => { void addAt('drawing'); onClose(); }} />
-            <Item icon={Group} label="Группа" onClick={() => { void addAt('group'); onClose(); }} />
+            <Item
+              icon={StickyNote}
+              label="Новая заметка"
+              onClick={() => {
+                void addAt('note');
+                onClose();
+              }}
+            />
+            <Item
+              icon={CheckSquare}
+              label="Новая задача"
+              onClick={() => {
+                void addAt('task');
+                onClose();
+              }}
+            />
+            <Item
+              icon={PenTool}
+              label="Рисунок"
+              onClick={() => {
+                void addAt('drawing');
+                onClose();
+              }}
+            />
+            <Item
+              icon={Group}
+              label="Группа"
+              onClick={() => {
+                void addAt('group');
+                onClose();
+              }}
+            />
             <div className="h-px my-1" style={{ background: 'var(--border)' }} />
-            <Item icon={ClipboardPaste} label="Вставить" disabled={!canvas.clipboard}
-              onClick={() => { void canvas.paste(); onClose(); }} />
-            <Item icon={BoxSelect} label="Выделить всё" onClick={() => { canvas.selectAll(); onClose(); }} />
-            <Item icon={Maximize} label="Уместить на экране" onClick={() => { canvasApi.fit(); onClose(); }} />
+            <Item
+              icon={ClipboardPaste}
+              label="Вставить"
+              disabled={!canvas.clipboard}
+              onClick={() => {
+                void canvas.paste();
+                onClose();
+              }}
+            />
+            <Item
+              icon={BoxSelect}
+              label="Выделить всё"
+              onClick={() => {
+                canvas.selectAll();
+                onClose();
+              }}
+            />
+            <Item
+              icon={Maximize}
+              label="Уместить на экране"
+              onClick={() => {
+                canvasApi.fit();
+                onClose();
+              }}
+            />
           </>
         )}
         {menu.kind === 'node' && menu.id && (
           <>
-            <Item icon={Link2} label="Связать отсюда" onClick={() => { canvas.startLink(menu.id); onClose(); }} />
-            <Item icon={Copy} label="Копировать"
-              onClick={() => { canvas.selectOne(menu.id!); canvas.copySelection(); onClose(); }} />
-            <Item icon={CopyPlus} label="Дублировать" onClick={() => { void canvas.duplicateCard(menu.id!); onClose(); }} />
+            <Item
+              icon={Link2}
+              label="Связать отсюда"
+              onClick={() => {
+                canvas.startLink(menu.id);
+                onClose();
+              }}
+            />
+            <Item
+              icon={Copy}
+              label="Копировать"
+              onClick={() => {
+                canvas.selectOne(menu.id!);
+                canvas.copySelection();
+                onClose();
+              }}
+            />
+            <Item
+              icon={CopyPlus}
+              label="Дублировать"
+              onClick={() => {
+                void canvas.duplicateCard(menu.id!);
+                onClose();
+              }}
+            />
             <div className="h-px my-1" style={{ background: 'var(--border)' }} />
-            <Item icon={ArrowUpToLine} label="На передний план" onClick={() => { void canvas.bringToFront(menu.id!); onClose(); }} />
-            <Item icon={ArrowDownToLine} label="На задний план" onClick={() => { void canvas.sendToBack(menu.id!); onClose(); }} />
+            <Item
+              icon={ArrowUpToLine}
+              label="На передний план"
+              onClick={() => {
+                void canvas.bringToFront(menu.id!);
+                onClose();
+              }}
+            />
+            <Item
+              icon={ArrowDownToLine}
+              label="На задний план"
+              onClick={() => {
+                void canvas.sendToBack(menu.id!);
+                onClose();
+              }}
+            />
             <div className="h-px my-1" style={{ background: 'var(--border)' }} />
-            <Item icon={Trash2} label="Удалить" danger onClick={() => { void canvas.deleteCards([menu.id!]); onClose(); }} />
+            <Item
+              icon={Trash2}
+              label="Удалить"
+              danger
+              onClick={() => {
+                void canvas.deleteCards([menu.id!]);
+                onClose();
+              }}
+            />
           </>
         )}
         {menu.kind === 'edge' && menu.id && (
           <>
-            <Item icon={Tag} label="Изменить подпись"
+            <Item
+              icon={Tag}
+              label="Изменить подпись"
               onClick={() => {
                 const e = canvas.edges.find((x) => x.id === menu.id);
                 const label = window.prompt('Подпись связи (пусто — убрать):', e?.label ?? '');
                 if (label !== null) void canvas.updateEdge(menu.id!, { label: label || undefined });
                 onClose();
-              }} />
-            <Item icon={Spline} label="Пунктир / сплошная"
+              }}
+            />
+            <Item
+              icon={Spline}
+              label="Пунктир / сплошная"
               onClick={() => {
                 const e = canvas.edges.find((x) => x.id === menu.id);
-                if (e) void canvas.updateEdge(menu.id!, { style: e.style === 'dashed' ? 'solid' : 'dashed' });
+                if (e)
+                  void canvas.updateEdge(menu.id!, {
+                    style: e.style === 'dashed' ? 'solid' : 'dashed',
+                  });
                 onClose();
-              }} />
+              }}
+            />
             <div className="h-px my-1" style={{ background: 'var(--border)' }} />
-            <Item icon={Trash2} label="Удалить связь" danger onClick={() => { void canvas.deleteEdge(menu.id!); onClose(); }} />
+            <Item
+              icon={Trash2}
+              label="Удалить связь"
+              danger
+              onClick={() => {
+                void canvas.deleteEdge(menu.id!);
+                onClose();
+              }}
+            />
           </>
         )}
       </div>
