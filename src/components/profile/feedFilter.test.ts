@@ -28,6 +28,16 @@ describe('matchesQuery', () => {
     expect(matchesQuery('Разобрал входящие', 'РАЗОБРАЛ')).toBe(true);
   });
 
+  it('находит слово в другой форме', () => {
+    expect(matchesQuery('Планы на неделю вперёд', 'недели')).toBe(true);
+    expect(matchesQuery('Планы на неделю вперёд', 'неделя')).toBe(true);
+    expect(matchesQuery('Книга на полке', 'книги')).toBe(true);
+  });
+
+  it('не считает однокоренные слова одинаковыми', () => {
+    expect(matchesQuery('Стол на кухне', 'столовой')).toBe(false);
+  });
+
   it('нужны все слова, порядок не важен', () => {
     expect(matchesQuery('Схема недели', 'недели схема')).toBe(true);
     expect(matchesQuery('Схема недели', 'схема месяца')).toBe(false);
@@ -65,9 +75,9 @@ describe('inPeriod', () => {
 
 describe('filterPosts', () => {
   it('фильтрует по запросу и периоду вместе', () => {
-    // «недели» есть только в одной записи, «неделя»/«неделю» — другие формы
-    expect(filterPosts(posts, 'недели', 'all', now).map((p) => p.id)).toEqual(['b']);
-    expect(filterPosts(posts, 'недели', 'today', now).map((p) => p.id)).toEqual([]);
+    // «недели» теперь находит и «Неделя», и «неделю» — это одна словоформа
+    expect(filterPosts(posts, 'недели', 'all', now).map((p) => p.id)).toEqual(['a', 'b', 'd']);
+    expect(filterPosts(posts, 'недели', 'today', now).map((p) => p.id)).toEqual(['a']);
     expect(filterPosts(posts, '', 'yesterday', now).map((p) => p.id)).toEqual(['b']);
   });
 

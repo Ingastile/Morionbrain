@@ -33,6 +33,12 @@ describe('snippetAround', () => {
     expect(out.endsWith('…')).toBe(true);
   });
 
+  it('находит совпадение в другой форме', () => {
+    const text = `${'начало '.repeat(40)}неделю вперёд ${'хвост '.repeat(40)}`;
+    const out = snippetAround(text, 'недели', 80);
+    expect(out).toContain('неделю');
+  });
+
   it('не падает на спецсимволах в запросе', () => {
     const text = `итого 1250 руб. ${'ещё '.repeat(40)}`;
     expect(() => snippetAround(text, '(итого 2.5%', 40)).not.toThrow();
@@ -70,6 +76,11 @@ describe('highlightParts', () => {
     expect(highlightParts('Итого 2.5% (скидка)', '2.5%')).toEqual([
       { text: 'Итого 2.5% (скидка)', hit: false },
     ]);
+  });
+
+  it('подсвечивает слово в другой форме', () => {
+    const parts = highlightParts('На следующей неделе', 'недели');
+    expect(parts.filter((p) => p.hit).map((p) => p.text)).toEqual(['неделе']);
   });
 
   it('подсвечивает слово из составного запроса', () => {

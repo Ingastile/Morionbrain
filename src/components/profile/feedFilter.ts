@@ -1,6 +1,7 @@
 // ===== Поиск и фильтр по ленте =====
 // Чистые функции: по ним решается, какие записи показать. Всё локально,
 // поиск идёт по тексту самой записи.
+import { hasAllWords } from '../../services/wordForms';
 import type { Post } from '../../types';
 
 export type FeedPeriod = 'all' | 'today' | 'yesterday' | 'week' | 'month';
@@ -13,23 +14,13 @@ export const FEED_PERIODS: { id: FeedPeriod; label: string }[] = [
   { id: 'month', label: '30 дней' },
 ];
 
-/** Слова запроса без знаков препинания; короче двух символов не учитываем. */
-function queryWords(query: string): string[] {
-  return query
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length >= 2);
-}
-
 /**
  * Совпадает ли запись с поиском: нужны все слова запроса, порядок не важен.
+ * Слова сравниваются с учётом словоформ — «недели» находит «неделю».
  * Пустой запрос совпадает со всем.
  */
 export function matchesQuery(text: string, query: string): boolean {
-  const words = queryWords(query);
-  if (words.length === 0) return true;
-  const haystack = text.toLowerCase();
-  return words.every((word) => haystack.includes(word));
+  return hasAllWords(text, query);
 }
 
 /** Попадает ли метка времени в выбранный период. */
