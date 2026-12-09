@@ -12,7 +12,7 @@ import {
   type Tag,
   type Task,
 } from '../types';
-import { isTauri } from '../utils';
+import { bytesToSize, isTauri } from '../utils';
 import {
   cleanupRestoredAttachments,
   embedAttachmentData,
@@ -20,7 +20,8 @@ import {
   rewriteNoteAttachmentSources,
   type RestoredAttachments,
 } from './backupAttachments';
-import { saveJsonFile, openJsonFile } from './files';
+import { saveHtmlFile, saveJsonFile, openJsonFile } from './files';
+import { buildBoardHtml, htmlSnapshotFileName } from './boardHtml';
 
 interface Dump {
   version: 1;
@@ -141,6 +142,38 @@ async function snapshotBoard(boardId: string): Promise<Dump | null> {
       };
     },
   );
+}
+
+/**
+ * Автономный HTML-снимок доски: один файл, открывается в любом браузере
+ * без приложения. Картинки вшиты внутрь, внешних запросов нет.
+ */
+export async function exportBoardHtml(boardId: string): Promise<void> {
+  try {
+    const snapshot = await snapshotBoard(boardId);
+    if (!snapshot) return;
+    // Отсутствующая картинка не должна отменять снимок: на её месте будет заглушка
+    const attachments = await embedAttachmentData(snapshot.attachments, { tolerant: true });
+    const html = buildBoardHtml({
+      board: snapshot.boards[0],
+      cards: snapshot.cards,
+      edges: snapshot.edges,
+      notes: snapshot.notes,
+      tasks: snapshot.tasks,
+      drawings: snapshot.drawings,
+      attachments,
+      exportedAt: Date.now(),
+    });
+    const ok = await saveHtmlFile(htmlSnapshotFileName(snapshot.boards[0].name), html);
+    if (ok) {
+      window.alert(
+        `Снимок доски сохранён (${bytesToSize(html.length)}). Открывается в любом браузере без приложения.`,
+      );
+    }
+  } catch (error) {
+    console.error('Не удалось сделать HTML-снимок доски', error);
+    window.alert(`Снимок доски не сделан: ${errorMessage(error)}`);
+  }
 }
 
 export async function exportAll(): Promise<void> {

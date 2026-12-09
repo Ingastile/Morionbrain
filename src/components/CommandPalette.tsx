@@ -15,6 +15,7 @@ import {
   Redo2,
   Maximize,
   Focus,
+  FileCode2,
   BoxSelect,
   Download,
   Upload,
@@ -37,7 +38,7 @@ import { useTasksStore } from '../stores/tasksStore';
 import { useUiStore } from '../stores/uiStore';
 import { useBoardsStore } from '../stores/boardsStore';
 import { canvasApi } from '../canvasApi';
-import { exportAll, importAll, exportBoard } from '../services/storage';
+import { exportAll, importAll, exportBoard, exportBoardHtml } from '../services/storage';
 import { pickFiles } from '../services/files';
 import { db } from '../db';
 import { EMPTY_PNG, uid } from '../utils';
@@ -222,6 +223,16 @@ export function CommandPalette() {
           ui.navigate('board');
           const ids = useCanvasStore.getState().selectedIds;
           setTimeout(() => canvasApi.fitSelection(ids), 50);
+        }),
+      },
+      {
+        id: 'export-board-html',
+        label: 'Снимок доски в HTML',
+        hint: 'Один файл, который откроется в любом браузере без приложения',
+        icon: FileCode2,
+        run: wrap(async () => {
+          const boardId = useBoardsStore.getState().currentBoardId;
+          if (boardId) await exportBoardHtml(boardId);
         }),
       },
       {

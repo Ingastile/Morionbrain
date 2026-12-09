@@ -220,6 +220,26 @@ export async function saveJsonFile(fileName: string, json: string): Promise<bool
   return true;
 }
 
+/** Диалог сохранения HTML (или скачивание в браузере). */
+export async function saveHtmlFile(fileName: string, html: string): Promise<boolean> {
+  if (isTauri()) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    const { writeTextFile } = await import('@tauri-apps/plugin-fs');
+    const dest = await save({
+      defaultPath: fileName,
+      filters: [{ name: 'HTML', extensions: ['html'] }],
+    });
+    if (!dest) return false;
+    await writeTextFile(dest, html);
+    return true;
+  }
+  const a = document.createElement('a');
+  a.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+  a.download = fileName;
+  a.click();
+  return true;
+}
+
 /** Диалог открытия JSON (или <input type=file> в браузере). */
 export async function openJsonFile(): Promise<string | null> {
   if (isTauri()) {

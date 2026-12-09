@@ -7,6 +7,7 @@ import {
   ClipboardPaste,
   Maximize,
   Focus,
+  FileCode2,
   BoxSelect,
   Link2,
   Copy,
@@ -18,10 +19,12 @@ import {
   Spline,
 } from 'lucide-react';
 import { useCanvasStore } from '../stores/canvasStore';
+import { useBoardsStore } from '../stores/boardsStore';
 import { useNotesStore } from '../stores/notesStore';
 import { useTasksStore } from '../stores/tasksStore';
 import { useUiStore } from '../stores/uiStore';
 import { canvasApi } from '../canvasApi';
+import { exportBoardHtml } from '../services/storage';
 import { db } from '../db';
 import { EMPTY_PNG, uid } from '../utils';
 
@@ -167,6 +170,16 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
               disabled={canvas.selectedIds.length === 0}
               onClick={() => {
                 canvasApi.fitSelection(canvas.selectedIds);
+                onClose();
+              }}
+            />
+            <div className="h-px my-1" style={{ background: 'var(--border)' }} />
+            <Item
+              icon={FileCode2}
+              label="Снимок в HTML"
+              onClick={() => {
+                const boardId = useBoardsStore.getState().currentBoardId;
+                if (boardId) void exportBoardHtml(boardId);
                 onClose();
               }}
             />

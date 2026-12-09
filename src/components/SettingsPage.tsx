@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   Bell,
   Download,
+  FileCode2,
   Info,
   LayoutGrid,
   Palette,
@@ -18,7 +19,7 @@ import { pumpOcr, queueAllImages } from '../services/ocrQueue';
 import { isOcrCandidate } from '../services/ocrText';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useBoardsStore } from '../stores/boardsStore';
-import { exportAll, exportBoard, importAll } from '../services/storage';
+import { exportAll, exportBoard, exportBoardHtml, importAll } from '../services/storage';
 import { testNotification } from '../services/notifications';
 import { APP_LICENSE, APP_NAME, APP_REPO, APP_VERSION } from '../appInfo';
 
@@ -388,6 +389,17 @@ export function SettingsPage() {
                     }}
                   >
                     <Download size={15} /> Сохранить доску
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    title="Один файл, который откроется в любом браузере без приложения"
+                    onClick={() => {
+                      const id = boardId || boards[0]?.id;
+                      if (id) void exportBoardHtml(id);
+                    }}
+                  >
+                    <FileCode2 size={15} /> Снимок в HTML
                   </button>
                 </div>
               </Row>

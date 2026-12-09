@@ -12,7 +12,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function embedAttachmentData(attachments: Attachment[]): Promise<Attachment[]> {
+export async function embedAttachmentData(
+  attachments: Attachment[],
+  options: { tolerant?: boolean } = {},
+): Promise<Attachment[]> {
   const readFile = isTauri() ? (await import('@tauri-apps/plugin-fs')).readFile : null;
   const out: Attachment[] = [];
 
@@ -31,6 +34,11 @@ export async function embedAttachmentData(attachments: Attachment[]): Promise<At
       });
       out.push({ ...att, dataUrl: await blobToDataUrl(blob) });
     } catch (error) {
+      // Для снимка доски отсутствующая картинка не повод отменять весь экспорт
+      if (options.tolerant) {
+        out.push({ ...att });
+        continue;
+      }
       throw new Error(`Не удалось прочитать вложение «${att.fileName}»: ${errorMessage(error)}`);
     }
   }
