@@ -12,6 +12,19 @@ export const canvasApi = {
   fit() {
     inst?.fitView({ padding: 0.2, duration: 300 });
   },
+  /**
+   * Приблизить только выделенные карточки — как «вписать выделенное» в графике.
+   * Пустой список равносилен «уместить всё»: иначе вид улетел бы в никуда.
+   */
+  fitSelection(ids: string[] = []) {
+    if (!inst) return;
+    if (ids.length === 0) {
+      inst.fitView({ padding: 0.2, duration: 300 });
+      return;
+    }
+    // maxZoom не даёт крошечной карточке раздуться на весь экран
+    inst.fitView({ nodes: ids.map((id) => ({ id })), padding: 0.25, maxZoom: 2, duration: 300 });
+  },
   zoomIn() {
     inst?.zoomIn({ duration: 200 });
   },

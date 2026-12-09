@@ -1,8 +1,9 @@
 // Панель масштаба доски: проценты, шаг вверх-вниз, быстрые пресеты и «Уместить».
 // Как в графическом редакторе: состояние масштаба видно всегда, а не угадывается.
 import { useState } from 'react';
-import { Check, Maximize, Minus, Plus } from 'lucide-react';
+import { Check, Focus, Maximize, Minus, Plus } from 'lucide-react';
 import { canvasApi } from '../canvasApi';
+import { useCanvasStore } from '../stores/canvasStore';
 
 /** Пресеты масштаба. 100 % — привычный размер карточек. */
 const PRESETS = [0.5, 1, 1.5, 2];
@@ -17,6 +18,8 @@ const EPS = 0.001;
  */
 export function ZoomPanel({ percent }: { percent: number }) {
   const [open, setOpen] = useState(false);
+  // Сколько карточек выделено: «вписать выделенное» без выделения бессмысленно
+  const selectedCount = useCanvasStore((s) => s.selectedIds.length);
 
   const canZoomIn = percent < MAX_ZOOM * 100 - EPS * 100;
   const canZoomOut = percent > MIN_ZOOM * 100 + EPS * 100;
@@ -64,6 +67,18 @@ export function ZoomPanel({ percent }: { percent: number }) {
               }}
             >
               <Maximize size={13} /> Уместить
+            </button>
+            <button
+              type="button"
+              title="Приблизить только выделенные карточки"
+              disabled={selectedCount === 0}
+              className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs hover:bg-soft disabled:opacity-40"
+              onClick={() => {
+                canvasApi.fitSelection(useCanvasStore.getState().selectedIds);
+                setOpen(false);
+              }}
+            >
+              <Focus size={13} /> Выделенное
             </button>
           </div>
         </>

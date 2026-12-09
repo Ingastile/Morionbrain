@@ -14,6 +14,7 @@ import {
   Undo2,
   Redo2,
   Maximize,
+  Focus,
   BoxSelect,
   Download,
   Upload,
@@ -213,6 +214,17 @@ export function CommandPalette() {
         }),
       },
       {
+        id: 'fit-selection',
+        label: 'Вписать выделенное',
+        hint: 'Приблизить только выделенные карточки',
+        icon: Focus,
+        run: wrap(() => {
+          ui.navigate('board');
+          const ids = useCanvasStore.getState().selectedIds;
+          setTimeout(() => canvasApi.fitSelection(ids), 50);
+        }),
+      },
+      {
         id: 'export-board',
         label: 'Экспорт доски',
         hint: 'Сохранить текущую доску в JSON-файл',
@@ -311,6 +323,7 @@ export function CommandPalette() {
   if (selectionLen === 0) {
     unavailable.add('copy');
     unavailable.add('delete');
+    unavailable.add('fit-selection');
   }
 
   const filtered = q.trim()

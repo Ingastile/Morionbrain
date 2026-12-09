@@ -7,6 +7,7 @@ import {
   Undo2,
   Redo2,
   Maximize,
+  Focus,
   BoxSelect,
   Download,
   SlidersHorizontal,
@@ -135,7 +136,7 @@ export function MobileHeader() {
 
       {menuOpen && (
         <div
-          className="absolute right-2 top-12 z-40 card-panel p-1.5 w-52"
+          className="absolute right-2 top-12 z-40 card-panel p-1.5 w-56"
           onMouseLeave={() => setMenuOpen(false)}
         >
           <button
@@ -172,6 +173,18 @@ export function MobileHeader() {
             }}
           >
             <Maximize size={15} /> Уместить на экране
+          </button>
+          <button
+            type="button"
+            className="btn w-full justify-start !px-3 !py-2.5 !text-sm"
+            title="Приблизить только выделенные карточки"
+            disabled={canvas.selectedIds.length === 0}
+            onClick={() => {
+              canvasApi.fitSelection(useCanvasStore.getState().selectedIds);
+              setMenuOpen(false);
+            }}
+          >
+            <Focus size={15} /> Вписать выделенное
           </button>
           <button
             type="button"

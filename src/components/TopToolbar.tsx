@@ -8,6 +8,7 @@ import {
   Undo2,
   Redo2,
   Maximize,
+  Focus,
   BoxSelect,
   Download,
   Command,
@@ -130,6 +131,12 @@ export function TopToolbar() {
           onClick={() => canvas.toggleSelectMode()}
         />
         <ToolButton icon={Maximize} label="Уместить" onClick={() => canvasApi.fit()} />
+        <ToolButton
+          icon={Focus}
+          label="Вписать выделенное"
+          disabled={canvas.selectedIds.length === 0}
+          onClick={() => canvasApi.fitSelection(useCanvasStore.getState().selectedIds)}
+        />
         <ToolButton
           icon={Download}
           label="Экспорт"

@@ -6,6 +6,7 @@ import {
   Group,
   ClipboardPaste,
   Maximize,
+  Focus,
   BoxSelect,
   Link2,
   Copy,
@@ -83,7 +84,8 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
   };
 
   const left = Math.min(menu.x, window.innerWidth - 230);
-  const top = Math.min(menu.y, window.innerHeight - 320);
+  // Высота меню выросла (появилось «Вписать выделенное») — не даём вылезти за низ экрана
+  const top = Math.min(menu.y, window.innerHeight - 380);
 
   return (
     <div
@@ -159,6 +161,15 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
                 onClose();
               }}
             />
+            <Item
+              icon={Focus}
+              label="Вписать выделенное"
+              disabled={canvas.selectedIds.length === 0}
+              onClick={() => {
+                canvasApi.fitSelection(canvas.selectedIds);
+                onClose();
+              }}
+            />
           </>
         )}
         {menu.kind === 'node' && menu.id && (
@@ -171,6 +182,18 @@ export function CanvasContextMenu({ menu, onClose }: { menu: CtxMenuState; onClo
                 onClose();
               }}
             />
+            <Item
+              icon={Focus}
+              label="Вписать выделенное"
+              onClick={() => {
+                const st = useCanvasStore.getState();
+                // Если карточка входит в выделение — вписываем всю группу, иначе только её
+                const ids = st.selectedIds.includes(menu.id!) ? st.selectedIds : [menu.id!];
+                canvasApi.fitSelection(ids);
+                onClose();
+              }}
+            />
+            <div className="h-px my-1" style={{ background: 'var(--border)' }} />
             <Item
               icon={Copy}
               label="Копировать"
