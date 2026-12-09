@@ -1,7 +1,7 @@
 // ===== Группировка ленты по дням =====
 // Записи идут от новых к старым. Разделители «Сегодня», «Вчера», «5 декабря»
 // дают глазу опору: где кончается сегодняшний день и начинается вчерашний.
-import { format, isSameDay, isYesterday } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Post } from '../../types';
 
@@ -21,7 +21,11 @@ export function dayLabel(ts: number, now = Date.now()): string {
   const date = new Date(ts);
   const today = new Date(now);
   if (isSameDay(date, today)) return 'Сегодня';
-  if (isYesterday(date)) return 'Вчера';
+  // «Вчера» считаем от переданного now, а не от реальных часов: иначе подпись
+  // зависит от того, когда её показали, и тест на конкретную дату ломается сам.
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (isSameDay(date, yesterday)) return 'Вчера';
   if (date.getFullYear() === today.getFullYear()) {
     return format(date, 'd MMMM', { locale: ru });
   }
